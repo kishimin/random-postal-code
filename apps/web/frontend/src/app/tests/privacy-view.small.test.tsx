@@ -254,7 +254,9 @@ describe("PrivacyView", () => {
     expect(section).toHaveTextContent(
       /iOS[^。]*AdMob[^。]*おおよその位置情報[^。]*利用状況[^。]*診断情報[^。]*広告ID/,
     );
-    expect(section).toHaveTextContent(/iOS[^。]*クラッシュ[^。]*パフォーマンス/);
+    expect(section).toHaveTextContent(
+      /iOS[^。]*クラッシュ[^。]*パフォーマンス/,
+    );
   });
 
   test("2. 利用目的 says the iOS app sends the chosen address to Google Maps when it opens it", () => {
