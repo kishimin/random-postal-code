@@ -227,6 +227,13 @@ jobs:
       - name: Run Issue #21 release checklist acceptance test (Medium)
         run: bun test ./acceptance/web-mvp-release-checklist.medium.test.ts
 
+      # Issue #159 records the iOS app's App Store checklist and App Privacy
+      # answers in docs/. The test only reads those files, so it needs no
+      # browser and no device, and is bound here the same way (ADR-0077). Its
+      # privacy policy half is registered in apps/web/frontend/playwright.config.ts.
+      - name: Run Issue #159 App Store release acceptance test (Medium)
+        run: bun test ./acceptance/mobile-app-store-release.medium.test.ts
+
       # Issue #88's file-level half reads the committed dataset, regenerates it,
       # and builds the Worker bundle to measure it, so it belongs to no single
       # package's vitest.config.ts (ADR-0077). Its runtime half is registered in

@@ -103,6 +103,11 @@ Everything else a Google Play release needs is written down, not scripted:
 - [`docs/google-play-data-safety.md`](../../docs/google-play-data-safety.md) is the answer sheet for the Data safety and ads declarations. It names the exact SDK versions, so it has to change when one of them does.
 - [`fastlane/metadata/android/ja-JP`](fastlane/metadata/android/ja-JP) holds the Japanese store listing: the title, the short and full descriptions, the 512px icon and the feature graphic. The app icon, adaptive icon and splash image in [`assets`](assets) are made from the Web logo; the phone screenshots are not in the repository.
 
+The App Store release is written down the same way, and every step runs from a Windows PC or the iPhone:
+
+- [`docs/app-store-release-checklist.md`](../../docs/app-store-release-checklist.md) lists every step only the owner can run, from the Apple Developer Program to the approved release, with what was already done under Evidence.
+- [`docs/app-store-privacy.md`](../../docs/app-store-privacy.md) is the answer sheet for App Privacy, tracking and the other store settings.
+
 ## Checks
 
 | Command                                         | What it does                                                             |

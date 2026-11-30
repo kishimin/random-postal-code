@@ -33,6 +33,13 @@ export type PrivacySection = {
  * client-side, which is why `googleAdSense` below says so explicitly rather
  * than leaving a reader to infer no advertising identifier exists anywhere
  * from the server-scoped denial here.
+ *
+ * The last sentence is the iOS app's (Issue #159). The App Store listing links
+ * this page as the app's privacy policy, and the App Privacy answers
+ * (docs/app-store-privacy.md) declare what the AdMob SDK may collect. Google
+ * maps no iOS SDK data to App Store Connect's types, so the answers declare
+ * generously, and the sentence names the same kinds of data. It names the iOS
+ * app so it cannot be read as one about the Web site or the Android app.
  */
 const collectedInformation: PrivacySection = {
   headingId: "privacy-collected-information-heading",
@@ -42,6 +49,7 @@ const collectedInformation: PrivacySection = {
     "Zipnamiは独自の利用者識別子を発行しません。",
     "広告配信のための識別子をサーバーに保存することはありません。",
     "Android版アプリでは、Google AdMobのSDKが、IPアドレスから推定されるおおよその位置情報、アプリの利用状況、診断情報、広告IDを取得する場合があります。",
+    "iOS版アプリでは、Google AdMobのSDKが、おおよその位置情報、アプリの利用状況、診断情報（クラッシュ・パフォーマンス）、広告ID（IDFA）や端末の識別子を取得する場合があります。",
   ],
 };
 
@@ -61,6 +69,7 @@ const purposeOfUse: PrivacySection = {
   paragraphs: [
     "選択した住所を地図に表示するため、Google Maps（Maps Embed API）を利用しています。地図の領域が画面に表示されると、選択した住所がGoogleへ送信され、Googleのサーバーから地図が読み込まれます。Google側の設定により、お使いのブラウザにCookieが保存される場合があります。「Googleマップで開く」を選ぶと、その住所でGoogleマップのサイトを開きます。",
     "Android版アプリで住所を選んでGoogleマップで開くと、その住所がGoogleへ送信されます。",
+    "iOS版アプリで住所を選んでGoogleマップで開くと、その住所がGoogleへ送信されます。",
   ],
 };
 
@@ -82,13 +91,21 @@ const purposeOfUse: PrivacySection = {
  * true only once that message is published. The release review in design.md
  * section 12 confirms it.
  *
- * The last three paragraphs are the Android app's (Issue #20). The Google Play
+ * The three paragraphs after the web consent one are the Android app's (Issue #20). The Google Play
  * listing links this page as the app's privacy policy, and Play requires it to
  * cover what the app does: AdMob banners that may read the advertising ID, and
  * the consent the app asks for with Google's UMP before ads
  * (apps/mobile/src/lib/ads-startup.ts). The Zipnami API receives neither, as
  * design.md section 7 says. They name "アプリ" in each sentence so that no
  * statement about the Web site can be read as one about the app.
+ *
+ * The last three paragraphs are the iOS app's (Issue #159), which the App Store
+ * listing links the same way. The AdMob banner may use the advertising
+ * identifier (IDFA), and because the App Privacy answers declare data as used
+ * for tracking (docs/app-store-privacy.md), the app asks for App Tracking
+ * Transparency permission before tracking (expo-tracking-transparency in
+ * apps/mobile/app.config.ts). Consent is the same UMP flow as Android's. Each
+ * names "iOS版アプリ" so it is not read as the Web site's or Android's.
  */
 const advertisingAndAnalytics: PrivacySection = {
   headingId: "privacy-advertising-and-analytics-heading",
@@ -102,6 +119,9 @@ const advertisingAndAnalytics: PrivacySection = {
     "Android版アプリでは、広告の配信にGoogle AdMobのバナー広告を利用しています。AdMobは、お使いのAndroid端末の広告IDなどを利用して、広告を選んだり、広告の効果を測ったりする場合があります。",
     "アプリが利用するAdMobの広告IDは、ZipnamiのAPIには送信されません。",
     "Android版アプリでは、欧州経済領域（EEA）、英国、スイスで広告を表示する前に、Googleのユーザーメッセージングプラットフォーム（UMP）を使って同意をおたずねします。アプリは、同意の手順が失敗した場合や広告の配信が許可されない場合、広告を表示しません。アプリは、同意が得られない場合や、保存された同意の選択を読み取れない場合、パーソナライズされていない広告または制限付き広告のみを表示します。",
+    "iOS版アプリでは、Google AdMobのバナー広告を表示し、AdMobはお使いのiPhoneの広告ID（IDFA）などを利用して、広告を選んだり、広告の効果を測ったりする場合があります。",
+    "iOS版アプリでは、広告のためのトラッキングにお使いのiPhoneの広告IDなどを利用する前に、App Tracking Transparencyによる許可をおたずねし、許可されない場合はトラッキングを行いません。",
+    "iOS版アプリでは、欧州経済領域（EEA）、英国、スイスで広告を表示する前に、Googleのユーザーメッセージングプラットフォーム（UMP）を使って同意をおたずねします。iOS版アプリは、同意の手順が失敗した場合や広告の配信が許可されない場合、広告を表示しません。iOS版アプリは、同意が得られない場合や、保存された同意の選択を読み取れない場合、パーソナライズされていない広告または制限付き広告のみを表示します。",
   ],
 };
 
@@ -117,7 +137,9 @@ const advertisingAndAnalytics: PrivacySection = {
  *
  * The Android app keeps its own history in the device's storage
  * (`@react-native-async-storage/async-storage`, design.md section 6.3) and
- * never sends it to the server either; the second sentence says so.
+ * never sends it to the server either; the second sentence says so. The iOS app
+ * (Issue #159) does the same, so the third sentence says it, and the App
+ * Privacy answers declare the history as not collected.
  */
 const history: PrivacySection = {
   headingId: "privacy-history-heading",
@@ -125,6 +147,7 @@ const history: PrivacySection = {
   paragraphs: [
     "生成した郵便番号の履歴は、お使いのブラウザ内にのみ保存し、サーバーには送信しません。",
     "Android版アプリの履歴は、お使いの端末内にのみ保存し、サーバーには送信しません。",
+    "iOS版アプリの履歴は、お使いの端末内にのみ保存し、サーバーには送信しません。",
   ],
 };
 

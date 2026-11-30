@@ -2,7 +2,7 @@
 
 This is the answer sheet for the Android app's Play Console forms (Issue #20): the Data safety form and the App content declarations for ads and the advertising ID. Fill the forms from this file, not from memory, and keep it in step with the production build. `acceptance/mobile-google-play-release.medium.test.ts` reads the SDK versions below from the installed packages and fails when this file names an older one.
 
-The Android production build is the subject: `eas build --platform android --profile production` with the production AdMob IDs (see `apps/mobile/README.md`). iOS is not covered; App Store delivery is not planned (`docs/design.md` section 6.3).
+The Android production build is the subject: `eas build --platform android --profile production` with the production AdMob IDs (see `apps/mobile/README.md`). iOS is not covered here; the App Store answers are in `docs/app-store-privacy.md` (`docs/design.md` section 6.3).
 
 ## What the app does with data
 
