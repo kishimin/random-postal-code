@@ -242,6 +242,68 @@ describe("PrivacyView", () => {
     );
   });
 
+  // Issue #159: the App Store listing links this page as the iOS app's privacy
+  // policy, and the App Privacy answers declare what the AdMob SDK collects
+  // (docs/app-store-privacy.md). Each statement keeps "iOS" in its own
+  // sentence, so it cannot be read as one about the Web site or the Android app.
+  test("1. 取得する情報 discloses what the iOS app's AdMob SDK may collect", () => {
+    render(<PrivacyView />);
+
+    const section = sectionOf(headings.collectedInformation);
+
+    expect(section).toHaveTextContent(
+      /iOS[^。]*AdMob[^。]*おおよその位置情報[^。]*利用状況[^。]*診断情報[^。]*広告ID/,
+    );
+    expect(section).toHaveTextContent(/iOS[^。]*クラッシュ[^。]*パフォーマンス/);
+  });
+
+  test("2. 利用目的 says the iOS app sends the chosen address to Google Maps when it opens it", () => {
+    render(<PrivacyView />);
+
+    const section = sectionOf(headings.purposeOfUse);
+
+    expect(section).toHaveTextContent(/iOS[^。]*住所[^。]*Google[^。]*送信/);
+  });
+
+  test("3. 広告とアクセス解析 says the iOS app shows Google AdMob ads that use the advertising identifier (IDFA)", () => {
+    render(<PrivacyView />);
+
+    const section = sectionOf(headings.advertisingAndAnalytics);
+
+    expect(section).toHaveTextContent(/iOS[^。]*AdMob[^。]*IDFA/);
+  });
+
+  test("3. 広告とアクセス解析 says the iOS app asks for App Tracking Transparency permission before tracking", () => {
+    render(<PrivacyView />);
+
+    const section = sectionOf(headings.advertisingAndAnalytics);
+
+    expect(section).toHaveTextContent(
+      /iOS[^。]*App Tracking Transparency[^。]*許可[^。]*トラッキング/,
+    );
+  });
+
+  test("3. 広告とアクセス解析 says the iOS app asks for consent in the EEA, the UK and Switzerland before ads", () => {
+    render(<PrivacyView />);
+
+    const section = sectionOf(headings.advertisingAndAnalytics);
+
+    expect(section).toHaveTextContent(
+      /iOS[^。]*欧州経済領域[^。]*英国[^。]*スイス[^。]*広告[^。]*同意/,
+    );
+  });
+
+  test("4. 履歴 says the iOS app keeps its history on the device and never sends it to the server", () => {
+    render(<PrivacyView />);
+
+    const section = sectionOf(headings.history);
+
+    expect(section).toHaveTextContent(/iOS[^。]*履歴[^。]*端末内[^。]*保存し/);
+    expect(section).toHaveTextContent(
+      /iOS[^。]*履歴[^。]*(?:サーバー|サーバ)[^。]*送信し(?:ません|ない)/,
+    );
+  });
+
   // Issue #105: the contact method is a Google Form, linked and not embedded.
   test("5. お問い合わせ links once to the Google Form and says how what is entered is used", () => {
     render(<PrivacyView />);
