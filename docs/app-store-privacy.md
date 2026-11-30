@@ -53,16 +53,16 @@ Where Google's User Messaging Platform requires it (the EEA, the UK and Switzerl
 
 ## Other store settings
 
-| Setting               | Answer                                                                                                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| App Store Connect app | Apple ID 6840972990, bundle ID `io.github.kishimin.zipnami`                                                                     |
-| Privacy policy URL    | https://zipnami.pages.dev/privacy                                                                                               |
-| Price                 | Free                                                                                                                            |
-| Availability          | Japan only. Distribution in the EU needs trader information under the Digital Services Act, which is not provided.              |
-| Age rating            | 4+ (no objectionable content; the app is not designed for children, and child-directed treatment is not enabled)                |
-| Category              | Utilities (primary), Reference (secondary)                                                                                      |
-| Encryption            | No non-exempt encryption (`ITSAppUsesNonExemptEncryption` is `false` in the app config), so no export answer is asked per build |
-| Devices               | iPhone only (no iPad)                                                                                                           |
+| Setting               | Answer                                                                                                                                                    |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App Store Connect app | Apple ID 6840972990 (pinned in the EAS submit profile by PR #181), bundle ID `io.github.kishimin.zipnami`                                                 |
+| Privacy policy URL    | https://zipnami.pages.dev/privacy                                                                                                                         |
+| Price                 | Free                                                                                                                                                      |
+| Availability          | Japan only. Distribution in the EU needs trader information under the Digital Services Act, which is not provided.                                        |
+| Age rating            | 4+ (no objectionable content; the app is not designed for children, and child-directed treatment is not enabled)                                          |
+| Category              | Utilities (primary), Reference (secondary)                                                                                                                |
+| Encryption            | No non-exempt encryption (`ITSAppUsesNonExemptEncryption` is set to `false` in `apps/mobile/app.json` by PR #181), so no export answer is asked per build |
+| Devices               | iPhone only (no iPad; `supportsTablet` is set to `false` by PR #181)                                                                                      |
 
 ## Assumptions
 

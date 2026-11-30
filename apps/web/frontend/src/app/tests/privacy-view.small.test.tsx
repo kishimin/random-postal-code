@@ -251,12 +251,18 @@ describe("PrivacyView", () => {
 
     const section = sectionOf(headings.collectedInformation);
 
-    expect(section).toHaveTextContent(
-      /iOS[^。]*AdMob[^。]*おおよその位置情報[^。]*利用状況[^。]*診断情報[^。]*広告ID/,
-    );
-    expect(section).toHaveTextContent(
-      /iOS[^。]*クラッシュ[^。]*パフォーマンス/,
-    );
+    // Each declared kind is held separately, so dropping one fails here.
+    for (const kind of [
+      "おおよその位置情報",
+      "利用状況",
+      "診断情報",
+      "クラッシュ",
+      "パフォーマンス",
+      "広告ID（IDFA）",
+      "端末の識別子",
+    ]) {
+      expect(section).toHaveTextContent(new RegExp(`iOS[^。]*${kind}`));
+    }
   });
 
   test("2. 利用目的 says the iOS app sends the chosen address to Google Maps when it opens it", () => {
@@ -292,6 +298,19 @@ describe("PrivacyView", () => {
 
     expect(section).toHaveTextContent(
       /iOS[^。]*欧州経済領域[^。]*英国[^。]*スイス[^。]*広告[^。]*同意/,
+    );
+  });
+
+  test("3. 広告とアクセス解析 says the iOS app shows no ads when consent fails and only non-personalized or limited ads when consent is not given", () => {
+    render(<PrivacyView />);
+
+    const section = sectionOf(headings.advertisingAndAnalytics);
+
+    expect(section).toHaveTextContent(
+      /iOS版アプリは、同意の手順が失敗した場合[^。]*広告を表示しません/,
+    );
+    expect(section).toHaveTextContent(
+      /iOS版アプリは、同意が得られない場合[^。]*パーソナライズされていない広告または制限付き広告のみを表示します/,
     );
   });
 
