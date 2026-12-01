@@ -234,6 +234,13 @@ jobs:
       - name: Run Issue #159 App Store release acceptance test (Medium)
         run: bun test ./acceptance/mobile-app-store-release.medium.test.ts
 
+      # Issue #182's guard reads acceptance/ and the Playwright configs, so a
+      # Playwright acceptance test dropped from its config's testMatch fails
+      # here instead of silently no longer running. It only reads files, so it
+      # is bound here the same way (ADR-0077).
+      - name: Run Issue #182 Playwright acceptance registration test (Medium)
+        run: bun test ./acceptance/playwright-acceptance-registration.medium.test.ts
+
       # Issue #88's file-level half reads the committed dataset, regenerates it,
       # and builds the Worker bundle to measure it, so it belongs to no single
       # package's vitest.config.ts (ADR-0077). Its runtime half is registered in

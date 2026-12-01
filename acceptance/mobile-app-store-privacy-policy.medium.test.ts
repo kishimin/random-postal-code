@@ -22,8 +22,9 @@ import { privacySelectors } from "./selectors/privacy-selectors.ts";
  * for tracking, and that the history is not collected. So the page has to say
  * the same about the iOS app: it shows AdMob ads that use the advertising
  * identifier (IDFA), it asks for App Tracking Transparency permission before
- * tracking, it keeps the history on the device, and the collected-information
- * section names those data types for the iOS app.
+ * tracking, it keeps the history on the device and does not send it, and the
+ * collected-information section names each of those data types for the iOS
+ * app.
  *
  * Each statement is held inside the section of Figma's headings it belongs
  * under and inside one sentence about the iOS app, as Issue #20's test does
@@ -31,6 +32,10 @@ import { privacySelectors } from "./selectors/privacy-selectors.ts";
  * does not satisfy it. That the page is publicly reachable on the deployed
  * site is the release checklist's (docs/app-store-release-checklist.md).
  * Whether the wording is legally sufficient is not held here.
+ *
+ * A separate "the policy names the iOS app" test was dropped with the owner's
+ * approval on Issue #182: every test below already needs a sentence naming
+ * the iOS app, so it had no failure of its own.
  *
  * Nothing here contacts Google: every advertising request is refused first.
  */
@@ -55,16 +60,6 @@ test.describe("Issue #159: the privacy policy describes the iOS app as the App P
     await advertisingPage.failEveryAdvertisingRequest();
     await privacyDisclosurePage.navigate();
     await expect(privacyDisclosurePage.heading()).toBeVisible();
-  });
-
-  test("AC-3 the policy names the iOS app", async ({
-    privacyDisclosurePage,
-  }) => {
-    await expect(
-      privacyDisclosurePage
-        .main()
-        .filter({ hasText: iosAppPrivacySelectors.iosApp }),
-    ).toHaveCount(1);
   });
 
   test("AC-3 the advertising section says the iOS app shows Google AdMob ads that use the advertising identifier", async ({
@@ -95,7 +90,7 @@ test.describe("Issue #159: the privacy policy describes the iOS app as the App P
     ).toHaveCount(1);
   });
 
-  test("AC-3 the history section says the iOS app keeps its history on the device", async ({
+  test("AC-3 the history section says the iOS app keeps its history on the device and does not send it", async ({
     privacyDisclosurePage,
   }) => {
     await expect(
