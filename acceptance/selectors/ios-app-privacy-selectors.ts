@@ -40,10 +40,11 @@ export const iosAppPrivacySelectors = {
   /**
    * The iOS app asks for App Tracking Transparency permission before
    * tracking: tracking and the permission in the same sentence, with an
-   * asking verb that is not negated ("おたずねしません" does not pass).
+   * asking verb that no negation follows before the next comma or full stop
+   * ("おたずねしません", "求めない" and "得ずに" do not pass).
    */
   trackingPermission: aboutIosApp(
-    "(?:App Tracking Transparency|トラッキング)[^。]*許可を(?:おたずねし|お尋ねし|求め|確認し|いただ)(?!ません)",
+    "(?:App Tracking Transparency|トラッキング)[^。]*許可を[^、。]*?(?:おたずね|お尋ね|求め|確認|いただ|お願い|得)(?![^、。]*(?:ません|ない|ず))",
   ),
 
   /**
@@ -51,7 +52,7 @@ export const iosAppPrivacySelectors = {
    * sentence says it is not sent ("サーバーにも送信します" does not pass).
    */
   historyOnDevice: new RegExp(
-    `${ios}(?=[^。]*履歴)(?=[^。]*送信(?:しません|されません|することはありません))[^。]*(?:端末|デバイス|iPhone)(?:内|に|上)`,
+    `${ios}(?=[^。]*履歴)(?=[^。]*(?:送信し|送信され|送り|送ら|出し)(?:ません|ない))[^。]*(?:端末|デバイス|iPhone)(?:内|に|上)`,
   ),
 
   /*

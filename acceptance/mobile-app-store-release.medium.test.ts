@@ -368,7 +368,14 @@ describe("Issue #159: the iOS app is prepared for App Store release from Windows
 
     expect(checklist).toMatch(/Windows/);
     expect(checklist).toMatch(/iPhone/);
-    expect(items.filter((item) => macOnlyTools.test(item))).toEqual([]);
+    // Numbered steps are read too, so a Mac-only step cannot hide outside a
+    // checkbox. Prose may still say that no Mac is needed.
+    const numberedSteps = checklist
+      .split(/\r?\n/)
+      .filter((line) => /^\s*\d+[.)]\s/.test(line));
+    expect(
+      [...items, ...numberedSteps].filter((step) => macOnlyTools.test(step)),
+    ).toEqual([]);
   });
 
   test("AC-3 the App Privacy declaration records exactly the declared data types, each with its purposes, linkage and tracking", () => {
@@ -409,15 +416,23 @@ describe("Issue #159: the iOS app is prepared for App Store release from Windows
       /history[^\n]*not collected/i,
     );
     expect(
-      tableRows(declaration).filter((cells) =>
+      tableRows(sectionOf(declaration, "App Privacy answers")).filter((cells) =>
         cells.some((cell) => /history/i.test(cell)),
       ),
     ).toEqual([]);
     // Data used for tracking may be tracked only after the App Tracking
-    // Transparency permission, so the Tracking section says the app asks
-    // for it.
-    expect(sectionOf(declaration, "Tracking")).toMatch(
-      /asks? for the App Tracking Transparency permission/,
+    // Transparency permission, so a sentence of the Tracking section says
+    // the app asks for it, without "not" or "never".
+    const trackingSentences = sectionOf(declaration, "Tracking").split(
+      /(?<=\.)\s+/,
     );
+    expect(
+      trackingSentences.filter(
+        (sentence) =>
+          /App Tracking Transparency/.test(sentence) &&
+          /\b(?:asks?|requests?|prompts?)\b/i.test(sentence) &&
+          !/\b(?:not|never)\b|n't/i.test(sentence),
+      ),
+    ).not.toEqual([]);
   });
 });

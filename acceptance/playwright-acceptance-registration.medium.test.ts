@@ -33,15 +33,44 @@ const repositoryRoot = path.resolve(
 const acceptanceDirectory = path.join(repositoryRoot, "acceptance");
 const frontendDirectory = path.join(repositoryRoot, "apps", "web", "frontend");
 
+/*
+ * The shared test support under acceptance/. Its files are imported by the
+ * tests and are not tests themselves.
+ */
+const supportDirectories = new Set(["fixtures", "pages", "selectors"]);
+
 /**
- * The module specifiers a TypeScript file imports or re-exports.
+ * The test files under acceptance/, in subdirectories too, so a Playwright
+ * test placed in a folder is not missed.
+ * @param directory - The directory to list, relative to acceptance/.
+ * @returns The test files, relative to acceptance/ with forward slashes.
+ */
+const acceptanceTestFiles = (directory = ""): string[] =>
+  readdirSync(path.join(acceptanceDirectory, directory), {
+    withFileTypes: true,
+  }).flatMap((entry) => {
+    const relative =
+      directory === "" ? entry.name : `${directory}/${entry.name}`;
+    if (entry.isDirectory()) {
+      return directory === "" && supportDirectories.has(entry.name)
+        ? []
+        : acceptanceTestFiles(relative);
+    }
+    return /\.test\.tsx?$/.test(entry.name) ? [relative] : [];
+  });
+
+/**
+ * The module specifiers a TypeScript file imports or re-exports for their
+ * values. Type-only imports are left out: they load nothing at run time, so
+ * a `bun test` file that borrows a Page Object's type is not a Playwright
+ * test.
  * @param source - The file's text.
  * @returns The specifiers, in order.
  */
 const importedSpecifiers = (source: string): string[] =>
   [
     ...source.matchAll(
-      /\b(?:import|export)\b[^"';]*?\bfrom\s*["']([^"']+)["']/g,
+      /\b(?:import|export)\b(?!\s+type\b)[^"';]*?\bfrom\s*["']([^"']+)["']/g,
     ),
   ].map((match) => match[1]);
 
@@ -95,11 +124,15 @@ const reachesPlaywright = (
 
 /**
  * A config's text without comments, so a commented-out entry does not count.
+ * A comment has to start the line or follow whitespace, so `//` in a URL and
+ * `/**` in a glob inside a string are kept.
  * @param source - The config's text.
  * @returns The text with block and line comments removed.
  */
 const withoutComments = (source: string): string =>
-  source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'])\/\/.*$/gm, "$1");
+  source
+    .replace(/(^|\s)\/\*[\s\S]*?\*\//g, "$1")
+    .replace(/(^|\s)\/\/.*$/gm, "$1");
 
 /**
  * The string entries of a Playwright config's `testMatch`.
@@ -118,9 +151,9 @@ const testMatchOf = (configFile: string): string[] => {
     : [...value.matchAll(/["']([^"']+)["']/g)].map((match) => match[1]);
 };
 
-const playwrightAcceptanceTests = readdirSync(acceptanceDirectory)
-  .filter((name) => /\.test\.tsx?$/.test(name))
-  .filter((name) => reachesPlaywright(path.join(acceptanceDirectory, name)));
+const playwrightAcceptanceTests = acceptanceTestFiles().filter((name) =>
+  reachesPlaywright(path.join(acceptanceDirectory, name)),
+);
 
 describe("Issue #182: every Playwright acceptance test is run by its Playwright config", () => {
   test("TR-008 the Playwright acceptance tests are found", () => {
