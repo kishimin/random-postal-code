@@ -17,5 +17,10 @@
       "android": { "buildType": "app-bundle" },
       "autoIncrement": true
     }
+  },
+  "submit": {
+    "production": {
+      "ios": { "ascAppId": "6840972990" }
+    }
   }
 }
