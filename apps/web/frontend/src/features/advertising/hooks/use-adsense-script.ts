@@ -92,7 +92,7 @@ export const useAdsenseScript = (scriptUrl: string): void => {
 
       // A script that already loaded is left in the document: removing it
       // here would force AdSense to be redownloaded on every remount (e.g.
-      // navigating to /privacy and back to /), resetting the bounded retry
+      // navigating from one guide to another), resetting the bounded retry
       // budget above along with it. A script still in flight has no such
       // reason to survive an unmounted component, so it is still removed.
       if (!load.succeeded) {

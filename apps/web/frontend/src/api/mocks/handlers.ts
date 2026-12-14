@@ -18,8 +18,8 @@ const ADSENSE_LOADER_URL =
  * real servers. Answering it here is this feature's controlled substitute
  * (ui-design.md section 11), the same role
  * acceptance/selectors/advertising-selectors.ts's advertisingSdkSubstitute
- * plays for the Playwright acceptance test -- a minimal one, since no
- * component test here asserts anything about a filled ad.
+ * plays for the Playwright acceptance test -- a minimal one, since a
+ * component test about a filled ad sets the unit's status itself.
  */
 export const handlers: RequestHandler[] = [
   http.get(ADSENSE_LOADER_URL, () =>

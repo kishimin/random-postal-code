@@ -13,8 +13,12 @@ type AdvertisingRegionProps = {
 
 const ADVERTISING_LABEL_ID = "advertising-region-label";
 
-const filledClass = "mt-6 rounded-field bg-ad-surface p-4 text-center";
-const waitingClass = "has-[ins[data-ad-status=unfilled]]:hidden";
+// The same horizontal padding in both states: AdSense sizes the ad to the
+// width its unit has while it waits, so padding added only once it is filled
+// would leave the ad wider than its box.
+const horizontalPaddingClass = "px-4";
+const filledClass = `${horizontalPaddingClass} mt-6 rounded-field bg-ad-surface py-4 text-center`;
+const waitingClass = `${horizontalPaddingClass} has-[ins[data-ad-status=unfilled]]:hidden`;
 
 /**
  * The advertisement region (ui-design.md section 5.2: "AdSense slot and

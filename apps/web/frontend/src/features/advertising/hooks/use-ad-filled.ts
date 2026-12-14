@@ -4,9 +4,9 @@ import { useEffect, useState, type RefObject } from "react";
  * Whether AdSense has filled the ad unit inside `container`.
  *
  * AdSense reports a unit's outcome only by setting `data-ad-status` on the
- * `<ins>`, to "filled" or "unfilled": there is no callback and no event. So
- * the attribute is observed, and a unit that never loads simply never
- * becomes filled.
+ * `<ins>`: there is no callback and no event. So the attribute is observed.
+ * Any other outcome, "unfilled" and "unfill-optimized" included, and a unit
+ * that never loads, all count as not filled.
  * @param {RefObject<HTMLElement | null>} container - The element that holds
  * the unit.
  */
