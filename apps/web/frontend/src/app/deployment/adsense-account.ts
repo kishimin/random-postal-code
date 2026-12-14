@@ -8,8 +8,8 @@ import { publisherIdOf } from "./ads-txt.ts";
  *
  * The same rule as ads-txt.ts, so the account the pages claim and the seller
  * ads.txt authorizes cannot be two different publishers. The tag only says
- * whose site this is; it does not load the ad loader, so #120's rule that only
- * the result screen requests ads is untouched.
+ * whose site this is; it does not load the ad loader, so the rule that only
+ * the guides request ads (ui-design.md section 7.1) is untouched.
  * @param {string} clientId - The build's VITE_GOOGLE_ADSENSE_CLIENT_ID.
  */
 export const adSenseAccountFor = (clientId: string): string | null => {
