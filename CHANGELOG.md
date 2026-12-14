@@ -7,6 +7,13 @@ merged to `main`, and versions follow [Semantic Versioning](https://semver.org/s
 `fix:` is a patch, `feat:` a minor, and `!` or `BREAKING CHANGE` a major release.
 All workspaces share one version, because they ship as one site.
 
+## [1.4.0](https://github.com/kishimin/random-postal-code/compare/v1.3.0...v1.4.0) (2026-12-14)
+
+
+### Features
+
+* show ads on the guides instead of the result screen ([#187](https://github.com/kishimin/random-postal-code/issues/187)) ([7d2fa06](https://github.com/kishimin/random-postal-code/commit/7d2fa06d5556389f8dd55b6eb307dc809b333e07)), closes [#186](https://github.com/kishimin/random-postal-code/issues/186)
+
 ## [1.3.0](https://github.com/kishimin/random-postal-code/compare/v1.2.0...v1.3.0) (2026-12-01)
 
 
