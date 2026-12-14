@@ -5,11 +5,17 @@ import type { Address, PostalCode } from "@zipnami/shared";
 import { expect, test as shellTest } from "./fixtures";
 import { refuseLiveThirdPartyRequests } from "./pages/dependency-failure-page.ts";
 import {
+  createGuideAdvertisingPage,
+  type GuideAdvertisingPage,
+} from "./pages/guide-advertising-page.ts";
+import { createGuidePage, type GuidePage } from "./pages/guide-page.ts";
+import {
   createWebMvpJourneyPage,
   type WebMvpJourneyPage,
 } from "./pages/web-mvp-journey-page.ts";
 import { representativeViewports } from "./selectors/accessibility-selectors.ts";
 import { applicationCopy } from "./selectors/figma-copy.ts";
+import { anyGuide } from "./selectors/guide-advertising-selectors.ts";
 
 /*
  * Acceptance test for Issue #21: Verify the Zipnami Web MVP end to end.
@@ -47,6 +53,12 @@ import { applicationCopy } from "./selectors/figma-copy.ts";
  * rather than loaded. Where a test needs the embedded map to answer, it is
  * answered at the route by the Issue #8 Page Object. The Worker is local, so
  * the guard never touches it.
+ *
+ * The two tests about advertising that fails or never answers start on a
+ * guide, the only kind of screen that requests an ad since Issue #186
+ * (ui-design.md section 7.1), and then move to the generator within the
+ * application. Rewritten with the owner's approval (ADR-0080):
+ * https://github.com/kishimin/random-postal-code/issues/186#issuecomment-7680045336
  *
  * Criteria held elsewhere
  * -----------------------
@@ -161,10 +173,20 @@ const mobileTabletDesktop = [
  * them answers reaches the guard. Held advertising requests are released
  * after each test so none is left open when the page closes.
  */
-const test = shellTest.extend<{ journeyPage: WebMvpJourneyPage }>({
+const test = shellTest.extend<{
+  guideAdvertisingPage: GuideAdvertisingPage;
+  guidePage: GuidePage;
+  journeyPage: WebMvpJourneyPage;
+}>({
   page: async ({ page }, use) => {
     await refuseLiveThirdPartyRequests(page);
     await use(page);
+  },
+  guideAdvertisingPage: async ({ page }, use) => {
+    await use(createGuideAdvertisingPage(page));
+  },
+  guidePage: async ({ page }, use) => {
+    await use(createGuidePage(page));
   },
   journeyPage: async ({ page }, use) => {
     const journeyPage = createWebMvpJourneyPage(page);
@@ -318,6 +340,8 @@ test.describe("Issue #21: the Web MVP end to end on a local production stack", (
   });
 
   test("with Maps, advertising, and consent all refused, the Worker still generates, the addresses still show, and copying still works", async ({
+    guideAdvertisingPage,
+    guidePage,
     journeyPage,
   }) => {
     // Every Maps, advertising, and consent request is refused, and counted:
@@ -326,19 +350,23 @@ test.describe("Issue #21: the Web MVP end to end on a local production stack", (
     await journeyPage.stubMapEmbed("unreachable");
     await journeyPage.refuseEveryAdvertisingRequest();
     await journeyPage.recordClipboardWrites();
-    await journeyPage.navigate();
 
-    const generated = await generateFromWorker(journeyPage);
-
-    // The dependencies were really asked for, and really refused. The map
-    // loads only once it is in view, so it is brought into view first.
+    // The dependencies were really asked for, and really refused: advertising
+    // on the guide, before the generator is reached in the same document.
     // Consent is part of the advertising tag (design.md section 12), so the
     // advertising boundary is where a consent request would appear.
-    await journeyPage.revealMap();
-    await expect.poll(() => journeyPage.mapRequestCount()).toBeGreaterThan(0);
+    await guidePage.navigate(anyGuide.path);
+    await expect(guidePage.heading(anyGuide.name)).toBeVisible();
     await expect
       .poll(() => journeyPage.refusedAdvertisingRequestCount())
       .toBeGreaterThan(0);
+
+    await guideAdvertisingPage.followBackToTop();
+    const generated = await generateFromWorker(journeyPage);
+
+    // The map loads only once it is in view, so it is brought into view first.
+    await journeyPage.revealMap();
+    await expect.poll(() => journeyPage.mapRequestCount()).toBeGreaterThan(0);
 
     for (const address of generated.addresses) {
       await expect(journeyPage.resultAddressEntry(address)).toBeVisible();
@@ -363,14 +391,25 @@ test.describe("Issue #21: the Web MVP end to end on a local production stack", (
   });
 
   test("with advertising and consent never answering and Maps unreachable, the Worker's result still renders", async ({
+    guideAdvertisingPage,
+    guidePage,
     journeyPage,
   }) => {
     // A dependency that never answers is the case that would gate rendering
     // if anything waited on it; a refusal would end the wait and hide that.
     await journeyPage.holdEveryAdvertisingRequest();
     await journeyPage.stubMapEmbed("unreachable");
-    await journeyPage.navigate();
 
+    // The requests that never answer were really made, so the result below
+    // renders while they are open rather than because nothing was asked for
+    // (Issue #82).
+    await guidePage.navigate(anyGuide.path);
+    await expect(guidePage.heading(anyGuide.name)).toBeVisible();
+    await expect
+      .poll(() => journeyPage.advertisingRequestCount())
+      .toBeGreaterThan(0);
+
+    await guideAdvertisingPage.followBackToTop();
     const generated = await generateFromWorker(journeyPage);
 
     for (const address of generated.addresses) {
@@ -378,14 +417,9 @@ test.describe("Issue #21: the Web MVP end to end on a local production stack", (
     }
     await expect(journeyPage.generateAction()).toBeEnabled();
 
-    // The requests that never answer were really made, so the result above
-    // rendered while they were open rather than because nothing was asked
-    // for (Issue #82).
+    // The map was really asked for as well.
     await journeyPage.revealMap();
     await expect.poll(() => journeyPage.mapRequestCount()).toBeGreaterThan(0);
-    await expect
-      .poll(() => journeyPage.advertisingRequestCount())
-      .toBeGreaterThan(0);
   });
 
   test("the Worker authorizes the site's own origin and no other, and a browser on another origin cannot read it", async ({

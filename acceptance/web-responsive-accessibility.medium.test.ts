@@ -10,6 +10,11 @@ import {
   type AdvertisingPage,
 } from "./pages/advertising-page.ts";
 import {
+  createGuideAdvertisingPage,
+  type GuideAdvertisingPage,
+} from "./pages/guide-advertising-page.ts";
+import { createGuidePage, type GuidePage } from "./pages/guide-page.ts";
+import {
   createPostalCodeGeneratorPage,
   respondUnavailable,
   respondWith,
@@ -32,6 +37,7 @@ import {
   showOnMapName,
 } from "./selectors/figma-copy.ts";
 import { displayedPostalCode } from "./selectors/generator-selectors.ts";
+import { anyGuide } from "./selectors/guide-advertising-selectors.ts";
 import { privacyContactSelectors } from "./selectors/privacy-contact-selectors.ts";
 import { privacyFooterSelectors } from "./selectors/privacy-footer-selectors.ts";
 
@@ -112,9 +118,12 @@ import { privacyFooterSelectors } from "./selectors/privacy-footer-selectors.ts"
  * change, the same way Issue #6's acceptance test leaves "which tests exist"
  * to the package's own suite.
  *
- * Nothing here contacts Google. The generator screen loads the AdSense tag, so
- * every test that visits it answers advertising and consent requests at the
- * network boundary first, the same way Issue #9's acceptance test does.
+ * Nothing here contacts Google. Advertising and consent requests are answered
+ * at the network boundary first, the same way Issue #9's acceptance test does.
+ * Issue #186 moved the advertisement from the generator's result screen to the
+ * guides (ui-design.md section 7.1), so AC-1's check of its width and AC-7 are
+ * held on a guide, rewritten with the owner's approval (ADR-0080):
+ * https://github.com/kishimin/random-postal-code/issues/186#issuecomment-7680045336
  * `GET /api/random` is stubbed for the same reason Issue #6's test stubs it.
  */
 
@@ -170,6 +179,8 @@ const longAddressResult: PostalCode = {
 const test = shellTest.extend<{
   accessibilityPage: AccessibilityPage;
   advertisingPage: AdvertisingPage;
+  guideAdvertisingPage: GuideAdvertisingPage;
+  guidePage: GuidePage;
   postalCodeGeneratorPage: PostalCodeGeneratorPage;
   privacyDisclosurePage: PrivacyDisclosurePage;
 }>({
@@ -178,6 +189,12 @@ const test = shellTest.extend<{
   },
   advertisingPage: async ({ page }, use) => {
     await use(createAdvertisingPage(page));
+  },
+  guideAdvertisingPage: async ({ page }, use) => {
+    await use(createGuideAdvertisingPage(page));
+  },
+  guidePage: async ({ page }, use) => {
+    await use(createGuidePage(page));
   },
   postalCodeGeneratorPage: async ({ page }, use) => {
     await use(createPostalCodeGeneratorPage(page));
@@ -216,7 +233,6 @@ test.describe("Issue #16: Web responsive and accessibility requirements", () => 
         accessibilityPage.visibleTextInMain(
           displayedPostalCode(longAddressResult.postalCode),
         ),
-        advertisingPage.advertisingRegion(),
       ]) {
         expect(await accessibilityPage.liesWithinVisibleWidth(control)).toBe(
           true,
@@ -232,6 +248,24 @@ test.describe("Issue #16: Web responsive and accessibility requirements", () => 
         );
         expect(await accessibilityPage.showsAllOfItsText(entry)).toBe(true);
       }
+    });
+
+    test(`AC-1 at ${viewport.name}, a guide's advertisement stays within the visible width`, async ({
+      accessibilityPage,
+      advertisingPage,
+      guidePage,
+    }) => {
+      await advertisingPage.substituteAdvertisingSdk();
+      await accessibilityPage.resizeTo(viewport);
+      await guidePage.navigate(anyGuide.path);
+      await expect(guidePage.heading(anyGuide.name)).toBeVisible();
+
+      expect(
+        await accessibilityPage.liesWithinVisibleWidth(
+          advertisingPage.advertisingRegion(),
+        ),
+      ).toBe(true);
+      expect(await accessibilityPage.hasHorizontalOverflow()).toBe(false);
     });
 
     test(`AC-1 at ${viewport.name}, a failed generation's message and its retry stay within the visible width`, async ({
@@ -935,15 +969,12 @@ test.describe("Issue #16: Web responsive and accessibility requirements", () => 
   test("AC-7 the advertisement area is one labelled region, with a label a sighted visitor can read and no application content inside it", async ({
     accessibilityPage,
     advertisingPage,
-    postalCodeGeneratorPage,
+    guideAdvertisingPage,
+    guidePage,
   }) => {
     await advertisingPage.substituteAdvertisingSdk();
-    await postalCodeGeneratorPage.stubRandomEndpoint([respondWith(result)]);
-    await postalCodeGeneratorPage.navigate();
-    await postalCodeGeneratorPage.generate();
-    await expect(
-      postalCodeGeneratorPage.postalCodeDisplay(result.postalCode),
-    ).toBeVisible();
+    await guidePage.navigate(anyGuide.path);
+    await expect(guidePage.heading(anyGuide.name)).toBeVisible();
 
     await expect(advertisingPage.advertisingRegion()).toHaveCount(1);
 
@@ -956,19 +987,21 @@ test.describe("Issue #16: Web responsive and accessibility requirements", () => 
       ),
     ).toBeVisible();
 
-    // Neither contains the other: the result is not inside the advertisement,
-    // and the advertisement is not inside the result.
-    await expect(
-      advertisingPage
-        .advertisingRegion()
-        .filter({ hasText: displayedPostalCode(result.postalCode) }),
-    ).toHaveCount(0);
-    await expect(
-      accessibilityPage.regionInside(
-        accessibilityPage.regionNamed(figmaCopy.resultHeading),
-        advertisingSelectors.regionLabel,
-      ),
-    ).toHaveCount(0);
+    // Neither contains the other: no section of the guide is inside the
+    // advertisement, and the advertisement is not inside a section.
+    const sections = await guideAdvertisingPage.bodySectionNames();
+    expect(sections.length).toBeGreaterThanOrEqual(2);
+    for (const name of sections) {
+      await expect(
+        advertisingPage.advertisingRegion().filter({ hasText: name }),
+      ).toHaveCount(0);
+      await expect(
+        accessibilityPage.regionInside(
+          accessibilityPage.regionNamed(name),
+          advertisingSelectors.regionLabel,
+        ),
+      ).toHaveCount(0);
+    }
   });
 
   test("AC-8 the automated scan finds no WCAG A or AA violation on the idle generator", async ({
