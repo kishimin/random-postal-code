@@ -1,6 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import { AdvertisingRegion } from "./AdvertisingRegion";
+// The unit's width is what the stylesheet makes of the region, so the width
+// test below holds nothing without it.
+import "../../../theme/globals.css";
 
 const renderRegion = () =>
   render(
@@ -47,6 +50,20 @@ describe("AdvertisingRegion", () => {
     expect(within(region).getByText("広告")).toBeVisible();
     // The same element: a unit replaced here would lose the ad it holds.
     expect(within(region).getByTestId("advertising-ad-slot")).toBe(unit);
+  });
+
+  // AdSense sizes an ad to the width its unit has when it asks for one. A
+  // unit that got narrower once filled would leave the ad wider than its box.
+  test("keeps the unit at the width it had before it was filled", async () => {
+    renderRegion();
+    const unit = screen.getByTestId("advertising-ad-slot");
+    const widthWhenRequested = unit.getBoundingClientRect().width;
+    expect(widthWhenRequested).toBeGreaterThan(0);
+
+    reportAdStatus("filled");
+    await screen.findByRole("region", { name: "広告" });
+
+    expect(unit.getBoundingClientRect().width).toBe(widthWhenRequested);
   });
 
   test("shows no region for a unit AdSense had no ad for", async () => {
