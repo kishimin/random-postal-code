@@ -5,7 +5,7 @@ import {
   relatedGuidesHeading,
   sourcesHeading,
 } from "../../features/guides/guide-pages";
-import type { GuidePage } from "../../features/guides/types";
+import type { GuidePage, GuideSection } from "../../features/guides/types";
 import { guideMetadataOf } from "../page-metadata";
 import {
   contentLinkClass,
@@ -19,8 +19,51 @@ import { usePageHead } from "../use-page-head";
 const SOURCES_HEADING_ID = "guide-sources-heading";
 const RELATED_HEADING_ID = "guide-related-heading";
 
+type GuideBodySectionProps = {
+  section: GuideSection;
+};
+
+/** One body section: a region named by its own visible h2. */
+const GuideBodySection = ({ section }: GuideBodySectionProps) => (
+  <section aria-labelledby={section.headingId} className={sectionClass}>
+    <h2 id={section.headingId} className={sectionHeadingClass}>
+      {section.heading}
+    </h2>
+    {section.paragraphs.map((paragraph) => (
+      <p key={paragraph} className={paragraphClass}>
+        {paragraph}
+      </p>
+    ))}
+    {section.items && (
+      <ul className={`${listClass} list-disc`}>
+        {section.items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    )}
+    {section.links && (
+      <ul className={listClass}>
+        {section.links.map((link) => (
+          <li key={link.to}>
+            <Link className={contentLinkClass} to={link.to}>
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+);
+
 type GuideViewProps = {
   page: GuidePage;
+  /**
+   * The guide's one advertisement, shown between two body sections near the
+   * middle (ui-design.md section 5.5). There, its neighbours are the guide's
+   * own text and never a list of links, the header or the footer, which the
+   * AdSense policy forbids.
+   */
+  advertisement?: ReactNode;
   /** What ends the page, after the sources. */
   children?: ReactNode;
 };
@@ -35,8 +78,15 @@ type GuideViewProps = {
  * than an invisible aria-label. It renders from the page's copy alone, so it
  * needs no generation and makes no request.
  */
-export const GuideView = ({ page, children }: GuideViewProps) => {
+export const GuideView = ({
+  page,
+  advertisement,
+  children,
+}: GuideViewProps) => {
   usePageHead(guideMetadataOf(page));
+
+  // -1, which no section has, when there are not two sections to go between.
+  const sectionBeforeAdvertisement = Math.floor(page.sections.length / 2) - 1;
 
   return (
     <div className={"mx-auto flex max-w-[720px] flex-col gap-6"}>
@@ -48,40 +98,18 @@ export const GuideView = ({ page, children }: GuideViewProps) => {
       </h1>
       <p className={paragraphClass}>{page.lead}</p>
 
-      {page.sections.map((section) => (
-        <section
-          key={section.headingId}
-          aria-labelledby={section.headingId}
-          className={sectionClass}
-        >
-          <h2 id={section.headingId} className={sectionHeadingClass}>
-            {section.heading}
-          </h2>
-          {section.paragraphs.map((paragraph) => (
-            <p key={paragraph} className={paragraphClass}>
-              {paragraph}
-            </p>
-          ))}
-          {section.items && (
-            <ul className={`${listClass} list-disc`}>
-              {section.items.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          )}
-          {section.links && (
-            <ul className={listClass}>
-              {section.links.map((link) => (
-                <li key={link.to}>
-                  <Link className={contentLinkClass} to={link.to}>
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ))}
+      {page.sections.map((section, index) =>
+        index === sectionBeforeAdvertisement ? (
+          // One item of the column, so a slot with no ad to show adds no gap
+          // of its own between the two sections.
+          <div key={section.headingId}>
+            <GuideBodySection section={section} />
+            {advertisement}
+          </div>
+        ) : (
+          <GuideBodySection key={section.headingId} section={section} />
+        ),
+      )}
 
       {/* Navigation to other guides (Issue #170): each link carries the
           guide's own name, and the summary after it says what the guide
