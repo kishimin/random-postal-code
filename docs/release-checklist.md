@@ -91,6 +91,23 @@ recorded here.
       original-content pages of #121 are deployed to production and checked
       there. Changing the UI alone does not mark the rejection of 2026-11-08
       as fixed.
+- [ ] A new AdSense site review is requested only after the ad placement of
+      Issue #186 (ads on the ten guides, none on the generator) is in
+      production and checked there: one ad region between two body sections on
+      each guide, and no request to the AdSense loader on / in any state. The
+      owner requests the review. The change does not mark the rejection of
+      2026-12-12 as fixed; only a new review can.
+
+AdSense has rejected the site three times:
+
+| Date       | What AdSense said                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------------- |
+| 2026-11-08 | Google-served ads on screens without publisher content                                                      |
+| 2026-11-25 | Low-value content                                                                                           |
+| 2026-12-12 | A policy violation, with no policy and no URL named; the Policy center showed no issue (read on 2026-12-13) |
+
+That the ad on the result screen caused the rejection of 2026-12-12 is an
+inference from the one violation AdSense named, not something it confirmed.
 
 ## Evidence
 

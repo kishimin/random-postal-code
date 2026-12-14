@@ -127,8 +127,6 @@ type UiError =
 +-----------------------------+------------------------+
 | Recent history (up to 20)                            |
 +------------------------------------------------------+
-| Advertisement region (only while a result is shown)  |
-+------------------------------------------------------+
 | Japan Post attribution | Privacy | © kishimin 2026   |
 +------------------------------------------------------+
 ```
@@ -202,12 +200,13 @@ The guide index (`/guide`) has one `h1`, `ガイド一覧`, a lead, and one regi
 
 **Related guides.** Each of the ten guides has a region named `関連するガイド`, placed after its body sections and before `参考にした資料`. It links to at least two other guides by their page names. These links are navigation, not body text.
 
-**Generator overview.** While the generator shows no result (`idle`, the first `loading`, and `error` with no result shown; section 4), two sections follow the start card:
+**Generator overview.** While the generator shows no result (`idle`, the first `loading`, and `error` with no result shown; section 4), three sections follow the start card, each a region named by its own visible `h2`:
 
 - `Zipnamiでできること` names the three core capabilities: drawing a postal code at random, seeing every address it covers with a map, and copying it and finding it again in the browser-local history.
+- `こんなときに使えます` (Issue #186) says what a random postal code is useful for, with at least three uses. It is in the prerendered HTML of `/`, has no links, and repeats no text of a guide. A use is named only if Zipnami supports it today.
 - `郵便番号をもっと知る` links to the four guides: `郵便番号のしくみ`, `郵便番号と住所`, `データについて`, and `使い方`. Each link uses the guide's own name.
 
-Once a result is shown, both sections are removed, so the result keeps the place the generate action points to. The generate action stays the first control in `main`.
+Once a result is shown, all three sections are removed, so the result keeps the place the generate action points to. The generate action stays the first control in `main`.
 
 **Each guide page** has:
 
@@ -231,7 +230,7 @@ Page names (the `h1`, the footer link, and the title) are: `サイトについ�
 - The data page states the retrieval date and the record counts that `packages/postal-data/README.md` records. It says that Zipnami's data is updated by hand, with no fixed schedule. It never says the data is updated continuously.
 - No guide page publishes a means of contact (owner decision on Issue #121, 2026-11-10). The only means of contact is the Google Form linked from `/privacy` (Issue #105). No page names an operator other than the footer's `© kishimin 2026`.
 
-The pages, the guide index included, are not eligible for ads (section 7.1).
+**Advertisement.** Each of the ten guides carries one advertising region (Issue #186, section 7.1). It sits between two body sections near the middle of the guide, so its neighbours are always the guide's own text: never the related guides, the sources, the `トップへ戻る` link, the header, or the footer. The AdSense policy forbids ads next to navigation, where they invite accidental clicks. The guide index is a list of links and carries no ad.
 
 ## 6. Android V2 Boundary
 
@@ -254,30 +253,37 @@ The appearance is checked visually, on a device or emulator, not by tests that r
 
 The Web map occupies a labeled region after a result exists. Before generation, the region may be absent rather than displaying an empty iframe. Loading and failure states reserve enough space to avoid disruptive layout shifts. A map failure shows a fallback with the selected address and external link.
 
-Advertising uses a dedicated region labeled as advertising where required. An unavailable, blocked, or unfilled ad collapses safely or retains a non-interactive reserved region according to the SDK contract; it never displays an application error. Consent failure follows the most privacy-preserving supported advertising mode and never blocks generation.
+Advertising uses a dedicated region labeled as advertising where required. The region and its visible `広告` label appear once AdSense reports the unit filled. Until then, and when the ad is unavailable, blocked, or unfilled, the slot collapses with no label and no region, because an empty box that says `広告` tells a visitor nothing; it never displays an application error. The slot keeps its width while it waits, because AdSense refuses to fill a unit that has none. Consent failure follows the most privacy-preserving supported advertising mode and never blocks generation.
 
 ### 7.1 Where Ads May Be Requested
 
-Google ads may be requested only on screens that carry publisher content. AdSense rejected the site for ads on screens without it (Issue #120), so eligibility is an explicit allowlist rather than a rule that every screen inherits. Until the original-content pages of Issue #121 exist, the generator's result screen is the only eligible screen (owner answer A on Issue #120, 2026-11-10: <https://github.com/kishimin/random-postal-code/issues/120#issuecomment-6749957382>). Whether it stays eligible is decided again once #121's pages exist.
+Google ads may be requested only on screens that carry publisher content. AdSense rejected the site for ads on screens without it (Issue #120), so eligibility is an explicit allowlist rather than a rule that every screen inherits. Only the ten guides of section 5.5 are eligible: they are the site's own written content. The generator's result screen was the only eligible screen until those guides existed (Issue #120). AdSense rejected the site again on 2026-12-12, and the result holds only Japan Post's data, so it no longer carries an ad (owner answer A on Issue #186, 2026-12-14: <https://github.com/kishimin/random-postal-code/issues/186#issuecomment-7680045336>).
 
 "Requesting an ad" means any of: loading the AdSense loader (`adsbygoogle.js`), rendering an `ins.adsbygoogle` unit, or calling `adsbygoogle.push`. A screen that is not eligible does none of the three. Hiding or collapsing the slot alone does not make a screen ineligible.
 
-| Route                          | State (section 4)                                                  | Eligible |
-| ------------------------------ | ------------------------------------------------------------------ | -------- |
-| `/`                            | `success`: a result is shown                                       | Yes      |
-| `/`                            | `loading` or `error` while an earlier result stays shown           | Yes      |
-| `/`                            | `idle`: before any result, with or without stored history          | No       |
-| `/`                            | `loading` of the first generation (no result shown yet)            | No       |
-| `/`                            | `error` with no result shown                                       | No       |
-| `/privacy`                     | Any                                                                | No       |
-| `/about`, `/guide`, `/guide/*` | Any (the guide pages of Issues #121 and #170; decided again later) | No       |
-| Not found                      | Any                                                                | No       |
-| Global error                   | Any                                                                | No       |
-| Any other route                | Any                                                                | No       |
+| Route                      | State (section 4)                                  | Eligible |
+| -------------------------- | -------------------------------------------------- | -------- |
+| `/about`                   | Any                                                | Yes      |
+| `/guide/postal-code`       | Any                                                | Yes      |
+| `/guide/address`           | Any                                                | Yes      |
+| `/guide/data`              | Any                                                | Yes      |
+| `/guide/how-to-use`        | Any                                                | Yes      |
+| `/guide/history`           | Any                                                | Yes      |
+| `/guide/writing`           | Any                                                | Yes      |
+| `/guide/business-code`     | Any                                                | Yes      |
+| `/guide/barcode`           | Any                                                | Yes      |
+| `/guide/municipality-code` | Any                                                | Yes      |
+| `/`                        | Every state: `idle`, `loading`, `success`, `error` | No       |
+| `/guide`                   | Any                                                | No       |
+| `/privacy`                 | Any                                                | No       |
+| Not found                  | Any                                                | No       |
+| Global error               | Any                                                | No       |
+| Any other route            | Any                                                | No       |
 
-Each row is its own condition, not a single "has a result" flag: a route not listed as eligible stays ineligible even if a result exists somewhere in the application's state.
+Each eligible route is listed by its own path, not by a `/guide/*` pattern: a guide added later needs its own row here before it carries an ad.
 
-- Navigating from an eligible screen to an ineligible one leaves no ad unit behind and makes no new ad request on the ineligible screen. Returning to the generator's initial screen is the `idle` row: no ad until a result is shown again.
+- Navigating from an eligible screen to an ineligible one leaves no ad unit behind and makes no new ad request on the ineligible screen. Navigating from one guide to another shows exactly one ad unit, the new guide's.
+- No prerendered HTML carries the ad unit or the loader: the slot is added by the client (Issue #169).
 - An ad loader already fetched on an eligible screen may stay in the browser after navigation; what is forbidden on an ineligible screen is a new loader request, a rendered unit, or a push.
 - Account-level Auto ads can place ads independently of this table. Its setting is checked by the owner in the AdSense console and recorded in [release-checklist.md](./release-checklist.md); it must not override the table above.
 - Consent presentation remains governed by Issue #39.
@@ -330,7 +336,7 @@ The Figma file `40UjUstDqllFYEaQ31J8L0` is the single visual source for the seve
 
 Figma draws no mobile frame for the privacy page (row 17). At mobile widths it follows the desktop frame's order and headings, with the side margins and footer of the other mobile frames (rows 05 and 06).
 
-The five guide pages of section 5.5 and the generator's two overview sections have no Figma node yet. The owner decided on 2026-11-10 to build them from the existing screens and the section 9.3 tokens without waiting for Figma (answer Y on Issue #121). Their layout follows the privacy page (row 17): one column, at most `720px` wide, a card surface for each section. They are compared with Figma once the screens are added there.
+The guide pages of section 5.5 and the generator's overview sections have no Figma node yet. The owner decided on 2026-11-10 to build them from the existing screens and the section 9.3 tokens without waiting for Figma (answer Y on Issue #121). Their layout follows the privacy page (row 17): one column, at most `720px` wide, a card surface for each section. They are compared with Figma once the screens are added there.
 
 Screens 09 and 10 (Field Error) are an open gap, not covered by any issue: Figma shows one address among several failing to load inside an otherwise successful result, but the Web API (Issues #3, #4) answers a request as a whole — a rejected dataset entry empties the dataset rather than producing a partial address list — and the frontend's `UiError` model (section 4 above) has only whole-request kinds (`offline`, `service-unavailable`, `invalid-response`, `unexpected`), not a partial-failure kind. Issue #25's own Notes section named screens 13 through 16 (404 and Global Error) as the uncovered ones instead; that claim is now stale, since Issue #26 (closed) covers both and is attributed to it above.
 
