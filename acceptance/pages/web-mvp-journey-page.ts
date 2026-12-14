@@ -145,13 +145,27 @@ export const createWebMvpJourneyPage = (page: Page) => {
    * history (Issue #7) lists the same addresses again inside main, and an
    * address matched there would satisfy "the result shows it" without the
    * result showing anything.
+   *
+   * The three fields alone do not tell two addresses of one code apart: for
+   * 守山市 + 守山 the town is also part of the city, so every entry in that
+   * city contains all three. The exact name of the entry's map control, which
+   * carries the whole address, does. The fields are still asked for as text,
+   * because that name is not something a sighted visitor reads (Issue #188,
+   * rewritten with the owner's approval, ADR-0080):
+   * https://github.com/kishimin/random-postal-code/issues/188#issuecomment-7696178525
    */
   const resultAddressEntry = (address: Address) =>
     resultRegion()
       .getByRole("listitem")
       .filter({ hasText: address.prefecture })
       .filter({ hasText: address.city })
-      .filter({ hasText: address.town });
+      .filter({ hasText: address.town })
+      .filter({
+        has: page.getByRole("button", {
+          name: mapSelectors.selectMapTarget(address),
+          exact: true,
+        }),
+      });
 
   const resultMapSelectionAction = (address: Address) =>
     resultAddressEntry(address).getByRole("button", {

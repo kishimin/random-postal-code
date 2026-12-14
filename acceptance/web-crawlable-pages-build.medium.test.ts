@@ -29,7 +29,8 @@ import { adSenseLoaderReference } from "./selectors/crawlable-page-selectors.ts"
  *         with the publisher ID the build was given, and a development build
  *         without a real ID emits no such tag.
  *   AC-8  No page of either build loads the AdSense loader from its HTML, so
- *         #120's rule that only the result screen requests ads still holds.
+ *         the rule that only the guides request ads still holds (Issue #186,
+ *         ui-design.md section 7.1).
  *
  * The browser half (the content, robots.txt, the sitemap, the 404 status
  * under vite preview, and the client after load) is

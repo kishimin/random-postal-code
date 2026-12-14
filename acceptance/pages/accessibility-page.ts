@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { Locator, Page } from "@playwright/test";
+import type { ElementHandle, Locator, Page } from "@playwright/test";
 import {
   focusIndicatorMargin,
   type RepresentativeViewport,
@@ -240,51 +240,84 @@ export const createAccessibilityPage = (page: Page) => {
    *
    * Focus is placed after a key press, never after a pointer event, so every
    * engine treats it as keyboard focus and applies `:focus-visible`.
+   *
+   * The client replaces the prerendered page when it mounts (Issue #169), and
+   * a control measured across that moment is two elements: the action on the
+   * first one fails, or the two pictures show different elements. So one
+   * element is held for the whole measurement, and when it turns out to have
+   * been replaced, the measurement is void and is made again on its successor
+   * (Issue #188, rewritten with the owner's approval, ADR-0080):
+   * https://github.com/kishimin/random-postal-code/issues/188#issuecomment-7696178525
    * @param control - The control to focus. Must resolve to exactly one.
    */
   const showsFocusIndicator = async (control: Locator) => {
-    await control.scrollIntoViewIfNeeded();
-    await releaseFocus();
+    const picturesDiffer = async (element: ElementHandle<Element>) => {
+      await element.scrollIntoViewIfNeeded();
+      await releaseFocus();
 
-    const box = await control.boundingBox();
-    if (!box) {
-      return false;
-    }
+      const box = await element.boundingBox();
+      if (!box) {
+        return false;
+      }
 
-    const viewport = page.viewportSize();
-    const x = Math.max(0, box.x - focusIndicatorMargin);
-    const y = Math.max(0, box.y - focusIndicatorMargin);
-    const clip = {
-      x,
-      y,
-      width: Math.min(
-        box.width + focusIndicatorMargin * 2,
-        (viewport?.width ?? Number.POSITIVE_INFINITY) - x,
-      ),
-      height: Math.min(
-        box.height + focusIndicatorMargin * 2,
-        (viewport?.height ?? Number.POSITIVE_INFINITY) - y,
-      ),
+      const viewport = page.viewportSize();
+      const x = Math.max(0, box.x - focusIndicatorMargin);
+      const y = Math.max(0, box.y - focusIndicatorMargin);
+      const clip = {
+        x,
+        y,
+        width: Math.min(
+          box.width + focusIndicatorMargin * 2,
+          (viewport?.width ?? Number.POSITIVE_INFINITY) - x,
+        ),
+        height: Math.min(
+          box.height + focusIndicatorMargin * 2,
+          (viewport?.height ?? Number.POSITIVE_INFINITY) - y,
+        ),
+      };
+
+      const unfocused = await page.screenshot({
+        clip,
+        animations: "disabled",
+        caret: "hide",
+      });
+
+      // A modifier key alone activates nothing, but it marks the most recent
+      // interaction as a keyboard one, which is what :focus-visible keys off.
+      await page.keyboard.press("Shift");
+      await element.focus();
+
+      const focused = await page.screenshot({
+        clip,
+        animations: "disabled",
+        caret: "hide",
+      });
+
+      return !unfocused.equals(focused);
     };
 
-    const unfocused = await page.screenshot({
-      clip,
-      animations: "disabled",
-      caret: "hide",
-    });
+    const measure = async () => {
+      const element = await control.evaluateHandle((node): Element => node);
+      const wasReplaced = async () =>
+        !(await element.evaluate((node) => node.isConnected));
 
-    // A modifier key alone activates nothing, but it marks the most recent
-    // interaction as a keyboard one, which is what :focus-visible keys off.
-    await page.keyboard.press("Shift");
-    await control.focus();
+      try {
+        const differ = await picturesDiffer(element);
+        return (await wasReplaced()) ? "replaced" : differ;
+      } catch (error) {
+        // Only a replacement voids the measurement. Any other failure is the
+        // page's own, and measuring again would hide it.
+        if (await wasReplaced()) {
+          return "replaced";
+        }
+        throw error;
+      }
+    };
 
-    const focused = await page.screenshot({
-      clip,
-      animations: "disabled",
-      caret: "hide",
-    });
-
-    return !unfocused.equals(focused);
+    // Once more and no further: the client mounts once per load, so a control
+    // replaced a second time is one a keyboard visitor keeps losing focus on.
+    const first = await measure();
+    return first === "replaced" ? (await measure()) === true : first;
   };
 
   /**
