@@ -132,6 +132,55 @@ describe("GuideView", () => {
     expect(within(sources).queryByText("見本の結び")).not.toBeInTheDocument();
   });
 
+  // ui-design.md section 5.5: the ad's neighbours are always the guide's own
+  // text, so it goes between two body sections near the middle.
+  test.each([
+    { count: 2, before: "節1", after: "節2" },
+    { count: 5, before: "節2", after: "節3" },
+    { count: 6, before: "節3", after: "節4" },
+    { count: 7, before: "節3", after: "節4" },
+  ])(
+    "places the advertisement between $before and $after of $count body sections",
+    ({ count, before, after }) => {
+      const sections = Array.from({ length: count }, (_, index) => ({
+        headingId: `sample-${index + 1}-heading`,
+        heading: `節${index + 1}`,
+        paragraphs: [`節${index + 1}の段落です。`],
+      }));
+      render(
+        <GuideView
+          page={{ ...page, sections }}
+          advertisement={<p>{"見本の広告"}</p>}
+        />,
+      );
+
+      const advertisement = screen.getByText("見本の広告");
+      const following = Node.DOCUMENT_POSITION_FOLLOWING;
+
+      expect(
+        screen
+          .getByRole("region", { name: before })
+          .compareDocumentPosition(advertisement),
+      ).toBe(following);
+      expect(
+        advertisement.compareDocumentPosition(
+          screen.getByRole("region", { name: after }),
+        ),
+      ).toBe(following);
+    },
+  );
+
+  test("shows no advertisement in a guide with one body section, which has no place between two", () => {
+    render(
+      <GuideView
+        page={{ ...page, sections: page.sections.slice(0, 1) }}
+        advertisement={<p>{"見本の広告"}</p>}
+      />,
+    );
+
+    expect(screen.queryByText("見本の広告")).not.toBeInTheDocument();
+  });
+
   test("names the document by the page and the product", () => {
     render(<GuideView page={page} />);
 

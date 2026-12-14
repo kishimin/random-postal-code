@@ -16,9 +16,15 @@ import {
   type DependencyFailurePage,
 } from "./pages/dependency-failure-page.ts";
 import {
+  createGuideAdvertisingPage,
+  type GuideAdvertisingPage,
+} from "./pages/guide-advertising-page.ts";
+import { createGuidePage, type GuidePage } from "./pages/guide-page.ts";
+import {
   createPostalCodeGeneratorPage,
   type PostalCodeGeneratorPage,
 } from "./pages/postal-code-generator-page.ts";
+import { anyGuide } from "./selectors/guide-advertising-selectors.ts";
 
 /*
  * Acceptance test for Issue #17: Keep core features usable during dependency
@@ -57,6 +63,11 @@ import {
  * - "Advertisement and consent failures do not block generation, addresses,
  *   maps, or history" is held for generation and addresses. Maps are Issue
  *   #8's and browser-local history is Issue #7's; neither is merged.
+ *
+ * The three advertising tests start on a guide, the only kind of screen that
+ * requests an ad since Issue #186, and then move to the generator within the
+ * application. Rewritten with the owner's approval (ADR-0080):
+ * https://github.com/kishimin/random-postal-code/issues/186#issuecomment-7680045336
  *
  * None of this is an open design question. design.md sections 6.2 and 7
  * already commit Maps and history to the MVP and state the isolation they must
@@ -115,6 +126,8 @@ const settledWindow = 3000;
 const test = shellTest.extend<{
   advertisingPage: AdvertisingPage;
   dependencyFailurePage: DependencyFailurePage;
+  guideAdvertisingPage: GuideAdvertisingPage;
+  guidePage: GuidePage;
   postalCodeGeneratorPage: PostalCodeGeneratorPage;
 }>({
   page: async ({ page }, use) => {
@@ -128,6 +141,12 @@ const test = shellTest.extend<{
     const dependencyFailurePage = createDependencyFailurePage(page);
     await use(dependencyFailurePage);
     await dependencyFailurePage.releaseHeldAdvertisingRequests();
+  },
+  guideAdvertisingPage: async ({ page }, use) => {
+    await use(createGuideAdvertisingPage(page));
+  },
+  guidePage: async ({ page }, use) => {
+    await use(createGuidePage(page));
   },
   postalCodeGeneratorPage: async ({ page }, use) => {
     await use(createPostalCodeGeneratorPage(page));
@@ -328,6 +347,8 @@ test.describe("Issue #17: core features stay usable during dependency failures",
   test("every advertising and consent request failing blocks neither generation, a retry after an API failure, the addresses, nor copying", async ({
     advertisingPage,
     dependencyFailurePage,
+    guideAdvertisingPage,
+    guidePage,
     postalCodeGeneratorPage,
   }) => {
     await postalCodeGeneratorPage.recordClipboardWrites();
@@ -337,26 +358,29 @@ test.describe("Issue #17: core features stay usable during dependency failures",
       answerDataUnavailable(),
       answerWith(secondResult),
     ]);
-    await postalCodeGeneratorPage.navigate();
 
-    // Issue #120: advertising is requested only once a result is shown
-    // (ui-design.md section 7.1), so a first result starts the requests that
-    // then fail, and the API failure, the retry, the addresses, and the copy
-    // below all happen after they failed. The retry answers a different
-    // postal code, so a retry that failed and left the first result on screen
-    // is told apart from one that succeeded. Rewritten with the owner's
-    // approval:
-    // https://github.com/kishimin/random-postal-code/issues/120#issuecomment-6751769425
-    await postalCodeGeneratorPage.generate();
-    await expect(
-      postalCodeGeneratorPage.postalCodeDisplay(firstResult.postalCode),
-    ).toBeVisible();
+    // Only a guide requests advertising (Issue #186, ui-design.md section
+    // 7.1), so a guide starts the requests that then fail, and the
+    // generation, the API failure, the retry, the addresses, and the copy
+    // below all happen after they failed.
+    await guidePage.navigate(anyGuide.path);
+    await expect(guidePage.heading(anyGuide.name)).toBeVisible();
 
     // There has to have been something to fail, or this would hold for a page
     // that never advertises.
     await expect
       .poll(() => advertisingPage.advertisingRequestCount())
       .toBeGreaterThan(0);
+
+    await guideAdvertisingPage.followBackToTop();
+    await expect(postalCodeGeneratorPage.startAction()).toBeVisible();
+    await postalCodeGeneratorPage.generate();
+    await expect(
+      postalCodeGeneratorPage.postalCodeDisplay(firstResult.postalCode),
+    ).toBeVisible();
+
+    // The retry answers a different postal code, so a retry that failed and
+    // left the first result on screen is told apart from one that succeeded.
 
     await settledAnnouncementAfterGenerating(postalCodeGeneratorPage);
     await postalCodeGeneratorPage.generate();
@@ -376,6 +400,8 @@ test.describe("Issue #17: core features stay usable during dependency failures",
 
   test("an advertising SDK that throws blocks neither generation, regeneration, the addresses, nor copying", async ({
     dependencyFailurePage,
+    guideAdvertisingPage,
+    guidePage,
     postalCodeGeneratorPage,
   }) => {
     await postalCodeGeneratorPage.recordClipboardWrites();
@@ -384,23 +410,25 @@ test.describe("Issue #17: core features stay usable during dependency failures",
       answerWith(firstResult),
       answerWith(secondResult),
     ]);
-    await postalCodeGeneratorPage.navigate();
 
-    // Issue #120: advertising is requested only once a result is shown
-    // (ui-design.md section 7.1), so a first result loads the throwing SDK,
-    // and the regeneration, the addresses, and the copy below all happen after
-    // it ran. Rewritten with the owner's approval:
-    // https://github.com/kishimin/random-postal-code/issues/120#issuecomment-6765799783
-    await postalCodeGeneratorPage.generate();
-    await expect(
-      postalCodeGeneratorPage.postalCodeDisplay(firstResult.postalCode),
-    ).toBeVisible();
+    // Only a guide requests advertising (Issue #186, ui-design.md section
+    // 7.1), so a guide loads the throwing SDK, and the generation, the
+    // regeneration, the addresses, and the copy below all happen after it ran.
+    await guidePage.navigate(anyGuide.path);
+    await expect(guidePage.heading(anyGuide.name)).toBeVisible();
 
     // The failing SDK has to have arrived and run, or this would hold for a
     // page that never loads one.
     await expect
       .poll(() => dependencyFailurePage.answeredAdvertisingRequestCount())
       .toBeGreaterThan(0);
+
+    await guideAdvertisingPage.followBackToTop();
+    await expect(postalCodeGeneratorPage.startAction()).toBeVisible();
+    await postalCodeGeneratorPage.generate();
+    await expect(
+      postalCodeGeneratorPage.postalCodeDisplay(firstResult.postalCode),
+    ).toBeVisible();
 
     await postalCodeGeneratorPage.generate();
     await expect(
@@ -418,6 +446,8 @@ test.describe("Issue #17: core features stay usable during dependency failures",
 
   test("a successful response is rendered while every advertising and consent request is still unanswered", async ({
     dependencyFailurePage,
+    guideAdvertisingPage,
+    guidePage,
     postalCodeGeneratorPage,
   }) => {
     await dependencyFailurePage.holdEveryAdvertisingRequest();
@@ -425,23 +455,25 @@ test.describe("Issue #17: core features stay usable during dependency failures",
       answerWith(firstResult),
       answerWith(secondResult),
     ]);
-    await postalCodeGeneratorPage.navigate();
 
-    // Issue #120: advertising is requested only once a result is shown
-    // (ui-design.md section 7.1), so the first result starts the requests and
-    // the second result is the one rendered while they are unanswered.
-    // Rewritten with the owner's approval:
-    // https://github.com/kishimin/random-postal-code/issues/120#issuecomment-6751769425
+    // Only a guide requests advertising (Issue #186, ui-design.md section
+    // 7.1), so a guide starts the requests, and both results below are
+    // rendered while they are unanswered.
+    await guidePage.navigate(anyGuide.path);
+    await expect(guidePage.heading(anyGuide.name)).toBeVisible();
+
+    // The optional integration has to be outstanding before the first
+    // generation, or no result could have been waiting on it.
+    await expect
+      .poll(() => dependencyFailurePage.advertisingRequestCount())
+      .toBeGreaterThan(0);
+
+    await guideAdvertisingPage.followBackToTop();
+    await expect(postalCodeGeneratorPage.startAction()).toBeVisible();
     await postalCodeGeneratorPage.generate();
     await expect(
       postalCodeGeneratorPage.postalCodeDisplay(firstResult.postalCode),
     ).toBeVisible();
-
-    // The optional integration has to be outstanding before the second
-    // generation, or that result could not have been waiting on it.
-    await expect
-      .poll(() => dependencyFailurePage.advertisingRequestCount())
-      .toBeGreaterThan(0);
 
     await postalCodeGeneratorPage.generate();
 
@@ -453,8 +485,8 @@ test.describe("Issue #17: core features stay usable during dependency failures",
     }
     await expect(postalCodeGeneratorPage.copyAction()).toBeVisible();
 
-    // Nothing the advertising boundary asked for was ever answered, so the
-    // second result above cannot have been waiting on it.
+    // Nothing the advertising boundary asked for was ever answered, so
+    // neither result above can have been waiting on it.
     expect(dependencyFailurePage.answeredAdvertisingRequestCount()).toBe(0);
   });
 });

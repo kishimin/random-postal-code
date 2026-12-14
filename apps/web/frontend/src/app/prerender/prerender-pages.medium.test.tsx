@@ -94,7 +94,8 @@ describe("buildPages", () => {
     }
   });
 
-  // Only the result screen requests ads (#120), so no page ships its markup.
+  // The guides' ad slot is added by the client (ui-design.md section 7.1), so
+  // no page ships its markup.
   test("renders no advertising region", () => {
     expect(pages.filter(({ body }) => /adsbygoogle/i.test(body))).toEqual([]);
   });

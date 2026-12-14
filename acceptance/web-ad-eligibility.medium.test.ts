@@ -7,6 +7,11 @@ import {
   type AdEligibilityPage,
 } from "./pages/ad-eligibility-page.ts";
 import {
+  createGuideAdvertisingPage,
+  type GuideAdvertisingPage,
+} from "./pages/guide-advertising-page.ts";
+import { createGuidePage, type GuidePage } from "./pages/guide-page.ts";
+import {
   createNotFoundPage,
   type NotFoundPage,
 } from "./pages/not-found-page.ts";
@@ -20,6 +25,7 @@ import {
   createPrivacyDisclosurePage,
   type PrivacyDisclosurePage,
 } from "./pages/privacy-disclosure-page.ts";
+import { anyGuide } from "./selectors/guide-advertising-selectors.ts";
 
 /*
  * Acceptance test for Issue #120: Request ads only on screens with publisher
@@ -30,16 +36,23 @@ import {
  * - AC-2: the initial generator, loading, error, not-found, and privacy
  *   screens make no AdSense loader request, render no `ins.adsbygoogle`, and
  *   push nothing onto `adsbygoogle`.
- * - AC-3: moving from the result screen to a screen that may not carry ads
+ * - AC-3: moving from a screen with an ad to a screen that may not carry ads
  *   leaves no ad unit behind and requests no ad there.
  * - AC-4's automatable part: every test runs on each configured Playwright
  *   project, which includes phones and desktops; the initial screen is held
  *   with an empty history and again with a stored one; an API failure is
  *   held; and so is returning to the initial screen.
  *
- * Which screens may carry ads is ui-design.md section 7.1's table. Only the
- * generator's result screen is eligible, and the Issue #9 and #17 acceptance
- * tests hold that it does request one. This file holds the other rows.
+ * Which screens may carry ads is ui-design.md section 7.1's table. Issue #186
+ * made the ten guides the only eligible screens, in place of the generator's
+ * result screen, so the four tests that need an ad to leave behind start on a
+ * guide. They were rewritten with the owner's approval (ADR-0080), and what
+ * each one holds about the next screen is unchanged:
+ * https://github.com/kishimin/random-postal-code/issues/186#issuecomment-7680045336
+ *
+ * That each guide does request one ad is held by the Issue #121 and #170
+ * acceptance tests, and that a shown result requests none by the Issue #186
+ * one (web-guide-advertising). This file holds the other rows.
  *
  * Not held here:
  *
@@ -94,6 +107,8 @@ const settleWindow = 2000;
  */
 const test = shellTest.extend<{
   adEligibilityPage: AdEligibilityPage;
+  guideAdvertisingPage: GuideAdvertisingPage;
+  guidePage: GuidePage;
   notFoundPage: NotFoundPage;
   postalCodeGeneratorPage: PostalCodeGeneratorPage;
   privacyDisclosurePage: PrivacyDisclosurePage;
@@ -103,6 +118,12 @@ const test = shellTest.extend<{
     await adEligibilityPage.recordAdPushes();
     await adEligibilityPage.answerAdRequestsWithFilledAds();
     await use(adEligibilityPage);
+  },
+  guideAdvertisingPage: async ({ page }, use) => {
+    await use(createGuideAdvertisingPage(page));
+  },
+  guidePage: async ({ page }, use) => {
+    await use(createGuidePage(page));
   },
   notFoundPage: async ({ page }, use) => {
     await use(createNotFoundPage(page));
@@ -140,24 +161,19 @@ const expectNoAdRequestedSince = async (
 const nothingRequested: AdActivity = { loaderRequests: 0, pushes: 0 };
 
 /**
- * Shows a result and waits until its ad has been requested, so a later
+ * Waits until the guide the browser is on has requested its ad, so a later
  * screen has an ad to leave behind and a request to repeat.
  *
  * Returns the activity at that point. Without having seen the ad here, "no ad
  * on the next screen" would hold for a build that never advertises.
- * @param postalCodeGeneratorPage - The generator screen.
+ * @param guidePage - The guide pages' Page Object.
  * @param adEligibilityPage - The ad observer.
  */
-const showResultWithItsAd = async (
-  postalCodeGeneratorPage: PostalCodeGeneratorPage,
+const guideWithItsAd = async (
+  guidePage: GuidePage,
   adEligibilityPage: AdEligibilityPage,
 ): Promise<AdActivity> => {
-  await postalCodeGeneratorPage.stubRandomEndpoint([respondWith(result)]);
-  await postalCodeGeneratorPage.navigate();
-  await postalCodeGeneratorPage.generate();
-  await expect(
-    postalCodeGeneratorPage.postalCodeDisplay(result.postalCode),
-  ).toBeVisible();
+  await expect(guidePage.heading(anyGuide.name)).toBeVisible();
 
   await expect(adEligibilityPage.adUnits()).toHaveCount(1);
   await expect
@@ -168,7 +184,7 @@ const showResultWithItsAd = async (
   return adEligibilityPage.adActivity();
 };
 
-test.describe("Issue #120: only the generator's result screen requests ads", () => {
+test.describe("Issue #120: the screens without publisher content request no ads", () => {
   test("AC-2 the initial generator with an empty history requests no ad: no loader request, no ad unit, no push", async ({
     adEligibilityPage,
     postalCodeGeneratorPage,
@@ -238,55 +254,55 @@ test.describe("Issue #120: only the generator's result screen requests ads", () 
     await expectNoAdRequestedSince(adEligibilityPage, nothingRequested);
   });
 
-  test("AC-3 leaving a result for the privacy page leaves no ad unit behind and requests no ad there", async ({
+  test("AC-3 leaving a guide for the privacy page leaves no ad unit behind and requests no ad there", async ({
     adEligibilityPage,
+    guidePage,
     postalCodeGeneratorPage,
     privacyDisclosurePage,
   }) => {
-    const onResult = await showResultWithItsAd(
-      postalCodeGeneratorPage,
-      adEligibilityPage,
-    );
+    await guidePage.navigate(anyGuide.path);
+    const onGuide = await guideWithItsAd(guidePage, adEligibilityPage);
 
-    // Within the application, so the document the result's ad was rendered
+    // Within the application, so the document the guide's ad was rendered
     // into is the one the privacy page now occupies.
     await postalCodeGeneratorPage.navigationLink().click();
     await expect(privacyDisclosurePage.heading()).toBeVisible();
 
-    await expectNoAdRequestedSince(adEligibilityPage, onResult);
+    await expectNoAdRequestedSince(adEligibilityPage, onGuide);
   });
 
   test("AC-3 AC-4 going back from the privacy page to the initial generator requests no ad there", async ({
     adEligibilityPage,
+    guideAdvertisingPage,
+    guidePage,
     postalCodeGeneratorPage,
     privacyDisclosurePage,
   }) => {
-    const onResult = await showResultWithItsAd(
-      postalCodeGeneratorPage,
-      adEligibilityPage,
-    );
+    await guidePage.navigate(anyGuide.path);
+    const onGuide = await guideWithItsAd(guidePage, adEligibilityPage);
 
+    await guideAdvertisingPage.followBackToTop();
+    await expect(postalCodeGeneratorPage.startAction()).toBeVisible();
     await postalCodeGeneratorPage.navigationLink().click();
     await expect(privacyDisclosurePage.heading()).toBeVisible();
 
     await adEligibilityPage.goBack();
 
-    // Back on the generator's initial screen, before any result: the screen
-    // the visitor returns to, not the result they left.
+    // Back on the generator's initial screen, in the document the guide's ad
+    // was rendered into.
     await expect(postalCodeGeneratorPage.startAction()).toBeVisible();
 
-    await expectNoAdRequestedSince(adEligibilityPage, onResult);
+    await expectNoAdRequestedSince(adEligibilityPage, onGuide);
   });
 
-  test("AC-3 AC-4 leaving a result for an unknown address, then following its way back, requests no ad on either screen", async ({
+  test("AC-3 AC-4 leaving a guide for an unknown address, then following its way back, requests no ad on either screen", async ({
     adEligibilityPage,
+    guidePage,
     notFoundPage,
     postalCodeGeneratorPage,
   }) => {
-    const onResult = await showResultWithItsAd(
-      postalCodeGeneratorPage,
-      adEligibilityPage,
-    );
+    await guidePage.navigate(anyGuide.path);
+    const onGuide = await guideWithItsAd(guidePage, adEligibilityPage);
 
     // A typed address: a new document, so pushes start again from zero, while
     // loader requests are counted across documents.
@@ -294,7 +310,7 @@ test.describe("Issue #120: only the generator's result screen requests ads", () 
     await expect(notFoundPage.heading()).toBeVisible();
 
     const onArrival: AdActivity = {
-      loaderRequests: onResult.loaderRequests,
+      loaderRequests: onGuide.loaderRequests,
       pushes: 0,
     };
     await expectNoAdRequestedSince(adEligibilityPage, onArrival);
@@ -305,14 +321,21 @@ test.describe("Issue #120: only the generator's result screen requests ads", () 
     await expectNoAdRequestedSince(adEligibilityPage, onArrival);
   });
 
-  test("AC-2 AC-4 reloading after a result returns to the initial generator with a stored history, which requests no ad", async ({
+  test("AC-2 AC-4 reloading after a guide and a result returns to the initial generator with a stored history, which requests no ad", async ({
     adEligibilityPage,
+    guideAdvertisingPage,
+    guidePage,
     postalCodeGeneratorPage,
   }) => {
-    const onResult = await showResultWithItsAd(
-      postalCodeGeneratorPage,
-      adEligibilityPage,
-    );
+    await postalCodeGeneratorPage.stubRandomEndpoint([respondWith(result)]);
+    await guidePage.navigate(anyGuide.path);
+    const onGuide = await guideWithItsAd(guidePage, adEligibilityPage);
+
+    await guideAdvertisingPage.followBackToTop();
+    await postalCodeGeneratorPage.generate();
+    await expect(
+      postalCodeGeneratorPage.postalCodeDisplay(result.postalCode),
+    ).toBeVisible();
 
     // The result is now in the browser-local history, but no result is
     // shown: the initial screen, not the result screen.
@@ -320,7 +343,7 @@ test.describe("Issue #120: only the generator's result screen requests ads", () 
     await expect(postalCodeGeneratorPage.startAction()).toBeVisible();
 
     await expectNoAdRequestedSince(adEligibilityPage, {
-      loaderRequests: onResult.loaderRequests,
+      loaderRequests: onGuide.loaderRequests,
       pushes: 0,
     });
   });

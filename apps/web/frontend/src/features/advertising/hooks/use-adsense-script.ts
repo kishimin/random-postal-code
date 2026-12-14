@@ -34,7 +34,10 @@ export const useAdsenseScript = (scriptUrl: string): void => {
       const script = document.createElement("script");
       script.src = scriptUrl;
       script.async = true;
-      script.crossOrigin = "anonymous";
+      // No crossOrigin, although AdSense's own snippet carries
+      // crossorigin="anonymous": it only makes the details of errors inside
+      // Google's script readable, which nothing here uses, and with it
+      // Firefox logs every blocked ad as a console error of the page.
 
       // Cleanup below only knows whether to remove `currentScript` by reading
       // this flag; without it, a remount (e.g. navigating away and back) has
@@ -92,7 +95,7 @@ export const useAdsenseScript = (scriptUrl: string): void => {
 
       // A script that already loaded is left in the document: removing it
       // here would force AdSense to be redownloaded on every remount (e.g.
-      // navigating to /privacy and back to /), resetting the bounded retry
+      // navigating from one guide to another), resetting the bounded retry
       // budget above along with it. A script still in flight has no such
       // reason to survive an unmounted component, so it is still removed.
       if (!load.succeeded) {

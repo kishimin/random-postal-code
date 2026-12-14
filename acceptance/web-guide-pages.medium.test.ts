@@ -58,7 +58,12 @@ import {
  *         request, and sets `<name> | Zipnami` and its own description.
  *   AC-8  The footer of every screen carries the ガイド navigation, and no
  *         guide page carries a means of contact.
- *   AC-9  No guide page and not the idle generator requests an ad.
+ *   AC-9  Each guide page requests exactly one ad, and the idle generator
+ *         requests none. The criterion said no guide page requests one until
+ *         Issue #186 made the guides the only screens with an ad
+ *         (ui-design.md section 7.1). Rewritten with the owner's approval
+ *         (ADR-0080):
+ *         https://github.com/kishimin/random-postal-code/issues/186#issuecomment-7680045336
  *
  * The page names, section names, and order are ui-design.md section 5.5's
  * contract, held in selectors/guide-selectors.ts. No Figma node exists for
@@ -140,6 +145,7 @@ const minimumBodyText = 40;
 const settleWindow = 2000;
 
 const nothingRequested: AdActivity = { loaderRequests: 0, pushes: 0 };
+const oneAdRequested: AdActivity = { loaderRequests: 1, pushes: 1 };
 
 /*
  * Extends the shell fixture rather than editing it (committed files under
@@ -255,6 +261,23 @@ const expectNoAdRequested = async (adEligibilityPage: AdEligibilityPage) => {
 
   expect(await adEligibilityPage.adActivity()).toEqual(nothingRequested);
   await expect(adEligibilityPage.adUnits()).toHaveCount(0);
+};
+
+/**
+ * Holds that the current screen requested exactly one ad and shows it, with
+ * no second one after a late request has had time to arrive.
+ * @param adEligibilityPage - The ad observer.
+ */
+const expectExactlyOneAdRequested = async (
+  adEligibilityPage: AdEligibilityPage,
+) => {
+  await expect(adEligibilityPage.advertisingRegion()).toBeVisible();
+
+  await adEligibilityPage.letLateAdRequestsArrive(settleWindow);
+
+  expect(await adEligibilityPage.adActivity()).toEqual(oneAdRequested);
+  await expect(adEligibilityPage.adUnits()).toHaveCount(1);
+  await expect(adEligibilityPage.advertisingRegion()).toHaveCount(1);
 };
 
 test.describe("Issue #121: original guide pages, the footer's guide links, and the generator's overview", () => {
@@ -501,16 +524,16 @@ test.describe("Issue #121: original guide pages, the footer's guide links, and t
   });
 });
 
-test.describe("Issue #121: the guide pages and the overview request no ad", () => {
+test.describe("Issue #121: each guide page requests one ad, and the overview none", () => {
   for (const guide of guides) {
-    test(`AC-9 ${guide.path} requests no ad: no loader request, no ad unit, no push`, async ({
+    test(`AC-9 ${guide.path} requests exactly one ad: one loader request, one ad unit, one push`, async ({
       adEligibilityPage,
       guidePage,
     }) => {
       await guidePage.navigate(guide.path);
       await expect(guidePage.heading(guide.name)).toBeVisible();
 
-      await expectNoAdRequested(adEligibilityPage);
+      await expectExactlyOneAdRequested(adEligibilityPage);
     });
   }
 

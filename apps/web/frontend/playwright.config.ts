@@ -41,6 +41,7 @@ export default defineConfig({
     "acceptance/mobile-app-store-privacy-policy.medium.test.ts",
     "acceptance/web-crawlable-pages.medium.test.ts",
     "acceptance/web-guide-articles.medium.test.ts",
+    "acceptance/web-guide-advertising.medium.test.ts",
     "apps/web/frontend/e2e/tests/**/*.test.ts",
   ],
   fullyParallel: false,

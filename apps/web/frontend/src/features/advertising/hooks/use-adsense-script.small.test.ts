@@ -34,6 +34,17 @@ describe("useAdsenseScript", () => {
     }
   });
 
+  // Firefox reports a refused CORS request as an error of the page, so with
+  // crossorigin every guide logged one for each visitor who blocks ads. The
+  // guides must load without a console error (Issue #169).
+  test("requests the loader without CORS", () => {
+    renderHook(() => useAdsenseScript(SCRIPT_URL));
+
+    const [script] = loaderScripts();
+
+    expect(script.crossOrigin).toBeNull();
+  });
+
   // config.ts's hasRemainingAdScriptAttempt bounds the schedule at
   // MAX_AD_SCRIPT_LOAD_ATTEMPTS (design.md section 7: "must not ... retry
   // indefinitely"). Removing the error listener that reads it would leave

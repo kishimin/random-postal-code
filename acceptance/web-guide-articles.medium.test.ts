@@ -53,7 +53,11 @@ import { guides, guideSelectors } from "./selectors/guide-selectors.ts";
  *         guide or the index leads to a 404.
  *   AC-8  The new pages meet the layout and accessibility rules at 1440,
  *         768, 390 and 320px, and work from the keyboard.
- *   AC-10 The guide pages show no ads.
+ *   AC-10 Each new guide shows exactly one ad, and the guide index none. The
+ *         criterion said the guide pages show no ads until Issue #186 made the
+ *         guides the only screens with an ad (ui-design.md section 7.1).
+ *         Rewritten with the owner's approval (ADR-0080):
+ *         https://github.com/kishimin/random-postal-code/issues/186#issuecomment-7680045336
  *
  * Decisions this test holds, recorded by the loop for Issue #170
  * --------------------------------------------------------------
@@ -130,6 +134,7 @@ const criterionViewports = representativeViewports.filter((viewport) =>
 const settleWindow = 2000;
 
 const nothingRequested: AdActivity = { loaderRequests: 0, pushes: 0 };
+const oneAdRequested: AdActivity = { loaderRequests: 1, pushes: 1 };
 
 const test = shellTest.extend<{
   accessibilityPage: AccessibilityPage;
@@ -444,19 +449,33 @@ test.describe("Issue #170: the new pages meet the layout and accessibility rules
   });
 });
 
-test.describe("Issue #170: the guide pages request no ad", () => {
-  for (const guide of [guideIndex, ...newGuides]) {
-    test(`AC-10 ${guide.path} requests no ad: no loader request, no ad unit, no push`, async ({
+test.describe("Issue #170: each new guide requests one ad, and the guide index none", () => {
+  for (const guide of newGuides) {
+    test(`AC-10 ${guide.path} requests exactly one ad: one loader request, one ad unit, one push`, async ({
       adEligibilityPage,
       guidePage,
     }) => {
       await guidePage.navigate(guide.path);
       await expect(guidePage.heading(guide.name)).toBeVisible();
 
-      await expect(adEligibilityPage.adUnits()).toHaveCount(0);
+      await expect(adEligibilityPage.advertisingRegion()).toBeVisible();
       await adEligibilityPage.letLateAdRequestsArrive(settleWindow);
-      expect(await adEligibilityPage.adActivity()).toEqual(nothingRequested);
-      await expect(adEligibilityPage.adUnits()).toHaveCount(0);
+      expect(await adEligibilityPage.adActivity()).toEqual(oneAdRequested);
+      await expect(adEligibilityPage.adUnits()).toHaveCount(1);
+      await expect(adEligibilityPage.advertisingRegion()).toHaveCount(1);
     });
   }
+
+  test(`AC-10 ${guideIndex.path} requests no ad: no loader request, no ad unit, no push`, async ({
+    adEligibilityPage,
+    guidePage,
+  }) => {
+    await guidePage.navigate(guideIndex.path);
+    await expect(guidePage.heading(guideIndex.name)).toBeVisible();
+
+    await expect(adEligibilityPage.adUnits()).toHaveCount(0);
+    await adEligibilityPage.letLateAdRequestsArrive(settleWindow);
+    expect(await adEligibilityPage.adActivity()).toEqual(nothingRequested);
+    await expect(adEligibilityPage.adUnits()).toHaveCount(0);
+  });
 });
