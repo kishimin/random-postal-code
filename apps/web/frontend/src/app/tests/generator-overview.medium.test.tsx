@@ -9,8 +9,9 @@ import { generateActionName } from "../../tests/generator-controls";
 import { createAppRouter } from "../routes/app-router";
 
 /*
- * ui-design.md section 5.5: while the generator shows no result, two sections
- * follow the start card, and once a result is shown both are removed. Rendered
+ * ui-design.md section 5.5: while the generator shows no result, three
+ * sections follow the start card, and once a result is shown all of them are
+ * removed. Rendered
  * through the production routes (ADR-0011), as a visitor reaches them.
  */
 const RANDOM_ENDPOINT = "http://localhost:8787/api/random";
@@ -61,6 +62,8 @@ const failOnceThenSucceed = () => {
 const capabilities = () =>
   screen.getByRole("region", { name: "Zipnamiでできること" });
 
+const uses = () => screen.getByRole("region", { name: "こんなときに使えます" });
+
 const learnMore = () =>
   screen.getByRole("region", { name: "郵便番号をもっと知る" });
 
@@ -79,6 +82,21 @@ describe("the generator's overview", () => {
     for (const word of ["ランダム", "地図", "コピー", "履歴"]) {
       expect(capabilities(), word).toHaveTextContent(word);
     }
+  });
+
+  // Issue #186: AdSense reviews the start screen too, and it said what
+  // Zipnami does without saying what that is useful for.
+  test("before any generation, こんなときに使えます describes at least three uses under its own h2, with no link", async () => {
+    renderGenerator();
+    await screen.findByRole("button", { name: generateActionName });
+
+    const region = within(uses());
+
+    expect(
+      region.getByRole("heading", { level: 2, name: "こんなときに使えます" }),
+    ).toBeVisible();
+    expect(region.getAllByRole("listitem").length).toBeGreaterThanOrEqual(3);
+    expect(region.queryAllByRole("link")).toHaveLength(0);
   });
 
   test("before any generation, 郵便番号をもっと知る links the four guides by their own names, and not /about", async () => {
@@ -127,10 +145,11 @@ describe("the generator's overview", () => {
     await screen.findByRole("button", { name: "再試行する" });
 
     expect(capabilities()).toBeVisible();
+    expect(uses()).toBeVisible();
     expect(learnMore()).toBeVisible();
   });
 
-  test("once a result is shown both sections are removed", async () => {
+  test("once a result is shown all three sections are removed", async () => {
     failOnceThenSucceed();
     const user = userEvent.setup();
     renderGenerator();
@@ -143,6 +162,9 @@ describe("the generator's overview", () => {
 
     expect(
       screen.queryByRole("region", { name: "Zipnamiでできること" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "こんなときに使えます" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("region", { name: "郵便番号をもっと知る" }),
