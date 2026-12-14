@@ -34,7 +34,10 @@ export const useAdsenseScript = (scriptUrl: string): void => {
       const script = document.createElement("script");
       script.src = scriptUrl;
       script.async = true;
-      script.crossOrigin = "anonymous";
+      // No crossOrigin, although AdSense's own snippet carries
+      // crossorigin="anonymous": it only makes the details of errors inside
+      // Google's script readable, which nothing here uses, and with it
+      // Firefox logs every blocked ad as a console error of the page.
 
       // Cleanup below only knows whether to remove `currentScript` by reading
       // this flag; without it, a remount (e.g. navigating away and back) has
