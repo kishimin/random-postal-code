@@ -84,8 +84,8 @@ import { guideSelectors, guides } from "./selectors/guide-selectors.ts";
  * - AC-1 (the contract update before the implementation) is an order of
  *   work, settled by commit a0944d1 preceding this test.
  * - AC-9 is held by the existing acceptance tests passing unchanged against
- *   the prerendered build; the history and the result screen's ad behaviour
- *   after load are theirs (web-generation-history, web-ad-eligibility).
+ *   the prerendered build; the history and which screens request ads after
+ *   load are theirs (web-generation-history, web-ad-eligibility).
  * - AC-10 (a curl of production after the deploy) is done by hand.
  *
  * Nothing here contacts Google: every advertising request is refused, and
