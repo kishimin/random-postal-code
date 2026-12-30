@@ -10,6 +10,15 @@
  * drift into an incompatible handwritten copy of a contract.
  */
 
+export {
+  areaSchema,
+  prefectureNamesIn,
+  prefectures,
+  regions,
+  type Area,
+  type Prefecture,
+  type Region,
+} from "./areas.ts";
 export { addressSchema, type Address } from "./schemas/address.schema.ts";
 export {
   postalCodeSchema,
