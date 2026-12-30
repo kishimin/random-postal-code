@@ -240,7 +240,7 @@ Android screen design, device-local history, external Android map intents, AdMob
 
 The mobile app's screen design is owned by its Issues, not by this document. The one exception is the map link, which follows the Web so both clients mark the same action the same way (Issue #174).
 
-Each address in the mobile current result and in each history entry is a link that opens Google Maps. It must look tappable without relying on its colour, as section 10 requires of every Web link (WCAG 1.4.1):
+Each address in the mobile current result, in each history entry, and in each favorite (Issue #191) is a link that opens Google Maps. It must look tappable without relying on its colour, as section 10 requires of every Web link (WCAG 1.4.1):
 
 - **At rest**, the address text is underlined, like the Web's map link (`MapAddressActions.tsx`). There is no icon and no extra visible text: the underline is the Web's cue, and a second cue would only make the two clients differ.
 - **While pressed**, the link's area takes a light tint of the link colour behind the text. The tint is a background, not a lowered opacity, so the text keeps its AA contrast while pressed.

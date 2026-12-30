@@ -6,8 +6,9 @@ The Android production build is the subject: `eas build --platform android --pro
 
 ## What the app does with data
 
-- Zipnami asks the Zipnami API for a random postal code and its addresses. The request carries no identifier of the person, the device or the advertising ID, and the API stores none (`docs/design.md` section 7).
+- Zipnami asks the Zipnami API for a random postal code and its addresses. When the person has chosen a region or prefecture to draw from, the request names it, and the API uses it only to pick the postal code. It is a choice in the app, not the person's location. The request carries no identifier of the person, the device or the advertising ID, and the API stores none (`docs/design.md` section 7).
 - Generation history is kept only on the device, in `@react-native-async-storage/async-storage`, at most 20 entries. It is not collected: it never leaves the device and is not synchronised.
+- Favorites, the notes written on them (at most 200 characters each) and the prefecture collection (Issue #191) are kept only on the device, in the same storage. They are not collected: they never leave the device and are not synchronised.
 - The app uses no location, camera, microphone or contacts permission. The address maps are links that open Google Maps outside the app.
 - The only other code that handles data is Google's advertising code, listed next.
 
@@ -18,7 +19,7 @@ Each line names an SDK and the exact version the production build installs.
 - react-native-google-mobile-ads 17.4.0 (the React Native wrapper of Google AdMob; also provides `AdsConsent`)
 - Google Mobile Ads SDK (Android) 25.5.0 (the AdMob SDK the wrapper bundles)
 - User Messaging Platform (Android) 4.0.0 (Google's consent SDK, called through `AdsConsent`)
-- @react-native-async-storage/async-storage 2.2.0 (on-device storage of the history; no network access)
+- @react-native-async-storage/async-storage 2.2.0 (on-device storage of the history, favorites, notes and prefecture collection; no network access)
 
 When a version changes, update the line and re-read Google's current Data safety guidance for the new Google Mobile Ads SDK before the next release.
 
@@ -26,12 +27,12 @@ When a version changes, update the line and re-read Google's current Data safety
 
 Answer the form's first questions as follows.
 
-| Question                                       | Answer                                                                                                 |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Does the app collect or share user data?       | Yes. The Google Mobile Ads SDK collects the data types below.                                          |
-| Is all of the data encrypted in transit?       | Yes. The Zipnami API is HTTPS only, and the Google Mobile Ads SDK sends its data encrypted in transit. |
-| Do you provide a way to request data deletion? | No. The app holds no account and the developer holds no data. The history is deleted by uninstalling.  |
-| Does the app follow the Families policy?       | Not applicable. The app is not designed for children.                                                  |
+| Question                                       | Answer                                                                                                                                             |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Does the app collect or share user data?       | Yes. The Google Mobile Ads SDK collects the data types below.                                                                                      |
+| Is all of the data encrypted in transit?       | Yes. The Zipnami API is HTTPS only, and the Google Mobile Ads SDK sends its data encrypted in transit.                                             |
+| Do you provide a way to request data deletion? | No. The app holds no account and the developer holds no data. The history, favorites, notes and prefecture collection are deleted by uninstalling. |
+| Does the app follow the Families policy?       | Not applicable. The app is not designed for children.                                                                                              |
 
 ### Data types
 
@@ -53,6 +54,7 @@ Device or other IDs covers the advertising ID, which the SDK reads when the pers
 - Precise location: the app never requests location permission.
 - Photos and videos, audio files, files and docs, contacts, calendar, messages: the app does not use them.
 - Generation history: kept only on the device and never sent anywhere, so it is not collected.
+- Favorites, their notes and the prefecture collection: kept only on the device and never sent anywhere, so they are not collected.
 - Web browsing history, search history: not collected. A map link opens Google Maps in another app or the browser, which the person then uses under Google's own terms.
 
 ## Ads declaration
@@ -77,4 +79,4 @@ These are the points that could not be checked from the repository. Confirm them
 
 - Google's current guidance for AdMob lists the data types above. The Google Mobile Ads SDK's behaviour can change with its version, so the table is a copy of that guidance on the day the SDK version above was installed, not a measurement of the network traffic.
 - Declaring the data as collected and shared, and as optional, follows Google's AdMob guidance. If Play Console's wording at submission asks differently, follow the console and record the difference under Evidence in the release checklist.
-- The privacy policy at https://zipnami.pages.dev/privacy describes the app's advertising, consent and history. It must be publicly reachable when the form is submitted.
+- The privacy policy at https://zipnami.pages.dev/privacy describes the app's advertising, consent, history, favorites, notes and prefecture collection. It must be publicly reachable when the form is submitted.

@@ -40,6 +40,10 @@ export type PrivacySection = {
  * maps no iOS SDK data to App Store Connect's types, so the answers declare
  * generously, and the sentence names the same kinds of data. It names the iOS
  * app so it cannot be read as one about the Web site or the Android app.
+ *
+ * The area sentence (Issue #191) is about both apps. It says what is sent and
+ * why, and not that nothing records it: Cloudflare's request logs can hold a
+ * request's URL for a while.
  */
 const collectedInformation: PrivacySection = {
   headingId: "privacy-collected-information-heading",
@@ -50,6 +54,7 @@ const collectedInformation: PrivacySection = {
     "広告配信のための識別子をサーバーに保存することはありません。",
     "Android版アプリでは、Google AdMobのSDKが、IPアドレスから推定されるおおよその位置情報、アプリの利用状況、診断情報、広告IDを取得する場合があります。",
     "iOS版アプリでは、Google AdMobのSDKが、おおよその位置情報、アプリの利用状況、診断情報（クラッシュ・パフォーマンス）、広告ID（IDFA）や端末の識別子を取得する場合があります。",
+    "Android版アプリとiOS版アプリで地方や都道府県を選んで生成すると、選んだ範囲を、郵便番号を選ぶためにZipnamiのAPIへ送信します。",
   ],
 };
 
@@ -140,6 +145,9 @@ const advertisingAndAnalytics: PrivacySection = {
  * never sends it to the server either; the second sentence says so. The iOS app
  * (Issue #159) does the same, so the third sentence says it, and the App
  * Privacy answers declare the history as not collected.
+ *
+ * Both apps also keep favorites, their notes and the prefecture collection
+ * (Issue #191) in the same storage, and nothing sends them either.
  */
 const history: PrivacySection = {
   headingId: "privacy-history-heading",
@@ -148,6 +156,8 @@ const history: PrivacySection = {
     "生成した郵便番号の履歴は、お使いのブラウザ内にのみ保存し、サーバーには送信しません。",
     "Android版アプリの履歴は、お使いの端末内にのみ保存し、サーバーには送信しません。",
     "iOS版アプリの履歴は、お使いの端末内にのみ保存し、サーバーには送信しません。",
+    "Android版アプリのお気に入り、お気に入りに付けたメモ、都道府県コレクションは、お使いの端末内にのみ保存し、サーバーには送信しません。",
+    "iOS版アプリのお気に入り、お気に入りに付けたメモ、都道府県コレクションは、お使いの端末内にのみ保存し、サーバーには送信しません。",
   ],
 };
 
