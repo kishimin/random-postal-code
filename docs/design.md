@@ -19,7 +19,7 @@ The MVP includes:
 - a privacy policy and Japan Post data attribution; and
 - distribution through Cloudflare Pages and Cloudflare Workers.
 
-The MVP excludes authentication, user accounts, favorites, history synchronization, regional filters, GPS, location collection, social sharing, push notifications, payments, multilingual UI, and the Android and iOS apps. The mobile apps are developed now, in parallel with the Web MVP but outside it, under section 6.3 and Issues #12 through #15 and #20.
+The MVP excludes authentication, user accounts, favorites, history synchronization, regional filters, GPS, location collection, social sharing, push notifications, payments, multilingual UI, and the Android and iOS apps. The mobile apps are developed now, in parallel with the Web MVP but outside it, under section 6.3 and Issues #12 through #15 and #20. Favorites and the regional filter exist in the mobile app only (section 6.3, Issue #191).
 
 ## 3. System Architecture
 
@@ -75,7 +75,7 @@ type PostalCode = {
 ### 4.2 Invariants
 
 - The sampling population is unique seven-digit postal codes, not source CSV rows.
-- Every unique postal code has the same selection probability.
+- Every unique postal code has the same selection probability. When a draw is limited to an area (section 5.1), this holds among the postal codes that belong to the area.
 - Every address for a postal code is retained in `addresses`.
 - Only addresses with identical `prefecture`, `city`, and `town` values are deduplicated.
 - Address order preserves first occurrence in the Japan Post source.
@@ -109,7 +109,7 @@ On success, the API returns `200 application/json` with a `PostalCode` value.
 }
 ```
 
-The API does not provide authentication, history persistence, search, filters, or write operations. A data-loading failure must return a JSON error response instead of appearing successful. [api-design.md](./api-design.md) defines the shared error envelope and status mapping.
+An optional `area` query parameter limits the draw to one of the 47 prefectures or 8 regions (Issue #191). Only the mobile app sends it; without it the API draws from all of Japan. The API does not provide authentication, history persistence, search, any other filter, or write operations. A data-loading failure must return a JSON error response instead of appearing successful. [api-design.md](./api-design.md) defines the shared error envelope and status mapping.
 
 ### 5.2 CORS and Configuration
 
@@ -152,6 +152,8 @@ Android and iOS are one Expo (React Native) application in `apps/mobile`, tracke
 - Google Play delivery is Issue #20. App Store delivery is Issue #159: on 2026-11-30 the owner decided to ship to the App Store in parallel with Google Play, built and submitted from a Windows PC through EAS (`docs/app-store-release-checklist.md`).
 - Manual checks through Expo Go are not planned.
 - Mobile history is stored on the device with `@react-native-async-storage/async-storage`, newest first, at most 20 entries as one JSON array under one key; it is never sent to the server or synchronized with Web. Each address opens an external Google Maps search URL through `expo-linking`; no map SDK or location permission is used (owner decision on #14, 2026-11-17).
+- The mobile app also keeps favorites, one note of at most 200 characters on each, and a collection of the prefectures that have come up (Issue #191). Each is stored on the device in the same storage as the history, under a key of its own, so removing a result from the 20-entry history removes nothing from them. None of them is ever sent to the server or synchronized. If a stored value cannot be read, generation still works and nothing is written over that value during that run.
+- The area to draw from is chosen in the app and sent as `area` (section 5.1). It is kept only while the app runs: every launch starts from all of Japan.
 - Mobile ads are one AdMob banner through `react-native-google-mobile-ads`, with consent through its built-in `AdsConsent` (UMP) and, on iOS, `expo-tracking-transparency` (owner decision on #15, option A, 2026-11-18). AdMob app IDs come from `ADMOB_ANDROID_APP_ID` and `ADMOB_IOS_APP_ID` and banner units from `EXPO_PUBLIC_AD_BANNER_UNIT_ID_ANDROID` and `_IOS`; Google's test IDs are used until production IDs exist, and always in development and automated runs.
 
 ## 7. External Services and Failure Boundaries
@@ -172,7 +174,7 @@ Google Maps, AdSense, Google Analytics, and consent services are optional depend
 
 `/privacy` is divided into the five sections of its Figma frame: what is collected, what it is used for, advertising and analytics, history, and contact. It names Google Maps, AdSense, Google Analytics, and consent services, and documents browser-local history, the absence of location collection, and Japan Post attribution.
 
-It is also the privacy policy the Google Play listing of the Android app links (Issue #20), and Play requires it to cover the app. Under the same five headings it says that the app shows a Google AdMob banner that may use the advertising ID, which the Zipnami API never receives; that the app asks for consent through Google's UMP in the EEA, the UK, and Switzerland before ads and otherwise shows non-personalized ads; and that the app keeps its history only on the device. The Data safety answers are in `docs/google-play-data-safety.md`. The App Store listing of the iOS app links the same page (Issue #159), so under the same headings it says the same about the iOS app: the AdMob banner may use the advertising identifier (IDFA), the app asks for App Tracking Transparency permission before tracking, and the history stays on the device. The App Privacy answers are in `docs/app-store-privacy.md`.
+It is also the privacy policy the Google Play listing of the Android app links (Issue #20), and Play requires it to cover the app. Under the same five headings it says that the app shows a Google AdMob banner that may use the advertising ID, which the Zipnami API never receives; that the app asks for consent through Google's UMP in the EEA, the UK, and Switzerland before ads and otherwise shows non-personalized ads; and that the app keeps its history, favorites, notes, and prefecture collection only on the device. The Data safety answers are in `docs/google-play-data-safety.md`. The App Store listing of the iOS app links the same page (Issue #159), so under the same headings it says the same about the iOS app: the AdMob banner may use the advertising identifier (IDFA), the app asks for App Tracking Transparency permission before tracking, and the history, favorites, notes, and prefecture collection stay on the device. The App Privacy answers are in `docs/app-store-privacy.md`.
 
 The contact method is a Google Form (Issue #105, moved into the MVP by the owner on 2026-11-15). The contact section links to the form and does not embed it, so the Content-Security-Policy is unchanged. It says the form is a Google service, which fields it asks for, that what is entered is used only to handle the inquiry, and that no reply is possible. The form collects no email address. Its Apps Script (section 3) sends Discord only the selected inquiry type and a link to the responses page; the name and the content never leave Google.
 
