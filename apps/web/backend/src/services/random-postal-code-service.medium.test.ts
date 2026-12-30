@@ -136,4 +136,74 @@ describe("selectRandomPostalCode", () => {
 
     expect(result).toEqual({ outcome: "internalError" });
   });
+
+  describe("limited to an area", () => {
+    const inPrefectures = (
+      code: string,
+      ...names: [string, ...string[]]
+    ): PostalCode => {
+      const [first, ...rest] = names.map((prefecture) => ({
+        prefecture,
+        city: "市",
+        town: "町",
+      }));
+      if (first === undefined) throw new Error("no address");
+      return { postalCode: code, addresses: [first, ...rest] };
+    };
+    const osaka = inPrefectures("5300001", "大阪府");
+    const tokyo = inPrefectures("1000001", "東京都");
+    const saitamaAndTokyo = inPrefectures("3500000", "埼玉県", "東京都");
+
+    const selectFrom = (
+      postalCodes: readonly PostalCode[],
+      area: "13" | "kanto" | "47",
+    ) =>
+      selectRandomPostalCode(
+        { listPostalCodes: () => Promise.resolve(postalCodes) },
+        area,
+      );
+
+    test("draws again until it lands on a postal code of the area", async () => {
+      vi.spyOn(Math, "random")
+        .mockReturnValueOnce(0) // Osaka
+        .mockReturnValueOnce(0.4) // Osaka again
+        .mockReturnValueOnce(0.9); // Tokyo
+
+      const result = await selectFrom([osaka, osaka, tokyo], "13");
+
+      expect(result).toEqual({ outcome: "ok", postalCode: tokyo });
+    });
+
+    test("counts a postal code that has any one address in the area, and returns all of them", async () => {
+      const result = await selectFrom([osaka, saitamaAndTokyo], "13");
+
+      expect(result).toEqual({ outcome: "ok", postalCode: saitamaAndTokyo });
+    });
+
+    // A generator stuck on one index never lands on the area by drawing
+    // again, which stands for the vanishingly rare run of misses. The request
+    // still has to end, with a uniform pick among the area's postal codes.
+    test.each([
+      [0, tokyo],
+      [0.9, saitamaAndTokyo],
+    ])(
+      "still ends, picking among the area's postal codes, when every draw misses (random %d)",
+      async (random, expected) => {
+        vi.spyOn(Math, "random").mockReturnValue(random);
+
+        const result = await selectFrom(
+          [osaka, tokyo, saitamaAndTokyo, osaka],
+          "13",
+        );
+
+        expect(result).toEqual({ outcome: "ok", postalCode: expected });
+      },
+    );
+
+    test("reports dataUnavailable when no postal code belongs to the area", async () => {
+      const result = await selectFrom([osaka, tokyo], "47");
+
+      expect(result).toEqual({ outcome: "dataUnavailable" });
+    });
+  });
 });

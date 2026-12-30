@@ -48,12 +48,19 @@ describe("areaSchema", () => {
     },
   );
 
-  test.each(["", "0", "1", "00", "48", "013", "東京都", "Kanto", "constructor"])(
-    "rejects %j",
-    (area) => {
-      expect(areaSchema.safeParse(area).success).toBe(false);
-    },
-  );
+  test.each([
+    "",
+    "0",
+    "1",
+    "00",
+    "48",
+    "013",
+    "東京都",
+    "Kanto",
+    "constructor",
+  ])("rejects %j", (area) => {
+    expect(areaSchema.safeParse(area).success).toBe(false);
+  });
 });
 
 describe("prefectureNamesIn", () => {
