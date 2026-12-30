@@ -325,6 +325,30 @@ describe("PrivacyView", () => {
     );
   });
 
+  // Issue #191: the apps keep more than the history, and the store answers
+  // (docs/app-store-privacy.md, docs/google-play-data-safety.md) declare it as
+  // not collected. Each app has its own sentence, as with the history.
+  test.each(["Android版アプリ", "iOS版アプリ"])(
+    "4. 履歴 says %s keeps favorites, notes and the prefecture collection on the device only",
+    (app) => {
+      render(<PrivacyView />);
+
+      expect(sectionOf(headings.history)).toHaveTextContent(
+        new RegExp(
+          `${app}[^。]*お気に入り[^。]*メモ[^。]*都道府県[^。]*端末内にのみ保存し[^。]*サーバーには送信しません`,
+        ),
+      );
+    },
+  );
+
+  test("1. 取得する情報 says the apps send the area a person chose to draw from", () => {
+    render(<PrivacyView />);
+
+    expect(sectionOf(headings.collectedInformation)).toHaveTextContent(
+      /アプリで[^。]*地方や都道府県を選[^。]*選んだ範囲[^。]*ZipnamiのAPIへ送信/,
+    );
+  });
+
   // Issue #105: the contact method is a Google Form, linked and not embedded.
   test("5. お問い合わせ links once to the Google Form and says how what is entered is used", () => {
     render(<PrivacyView />);

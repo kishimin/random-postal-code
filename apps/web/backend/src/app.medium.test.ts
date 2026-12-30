@@ -72,6 +72,37 @@ describe("createApp", () => {
     expect(response.headers.get("x-request-id")).toBe(body.error.requestId);
   });
 
+  test("limits GET /api/random to the area it names", async () => {
+    const osaka: PostalCode = {
+      postalCode: "5300001",
+      addresses: [{ prefecture: "大阪府", city: "大阪市北区", town: "梅田" }],
+    };
+    const app = appServing([onlyPostalCode, osaka]);
+
+    const prefecture = await app.request("/api/random?area=27");
+    const region = await app.request("/api/random?area=kanto");
+
+    expect(await prefecture.json()).toEqual(osaka);
+    expect(await region.json()).toEqual(onlyPostalCode);
+  });
+
+  test("tells a client which part of the query is wrong", async () => {
+    const app = appServing([onlyPostalCode]);
+    const messageFor = async (query: string): Promise<string> =>
+      (await errorBodyOf(await app.request(`/api/random?${query}`))).error
+        .message;
+
+    expect(await messageFor("area=48")).toBe(
+      "The area is not a prefecture code or region this endpoint knows.",
+    );
+    expect(await messageFor("area=13&area=27")).toBe(
+      "The area is not a prefecture code or region this endpoint knows.",
+    );
+    expect(await messageFor("city=chiyoda")).toBe(
+      "This endpoint accepts no query parameter other than area.",
+    );
+  });
+
   // A GET/HEAD `Request` cannot be constructed with a `body` init option --
   // the Fetch spec (and this project's workerd test runtime) throws
   // "Request with a GET or HEAD method cannot have a body." on the attempt.

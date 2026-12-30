@@ -85,6 +85,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: config.slug ?? "zipnami",
     android: {
       ...config.android,
+      // Expo's default lets Android copy the app's storage to the person's
+      // Google account. The history, favorites and notes are promised to stay
+      // on the device (the privacy page, docs/google-play-data-safety.md);
+      // iOS leaves AsyncStorage's directory out of backups by itself.
+      allowBackup: false,
       ...(releaseManifest
         ? { blockedPermissions: unusedAndroidPermissions }
         : {}),

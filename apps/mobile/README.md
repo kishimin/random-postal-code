@@ -15,6 +15,18 @@ Build-time settings are `EXPO_PUBLIC_*` variables. [`.env.example`](.env.example
 | `ADMOB_ANDROID_APP_ID`                  | The AdMob app ID written into `AndroidManifest.xml`; not inlined, read by `app.config.ts` |
 | `ADMOB_IOS_APP_ID`                      | The AdMob app ID written into `Info.plist`; not inlined, read by `app.config.ts`          |
 
+## Favorites, areas and the prefecture collection
+
+Issue #191 added three screens, reached from the start screen. What they keep stays on the device (`docs/design.md` §6.3).
+
+| Route         | What it does                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `/favorites`  | Results a person kept, each with a note of up to 200 characters                                                    |
+| `/area`       | Chooses all of Japan, a region or a prefecture to draw from, sent to the API as `area` (`docs/api-design.md` §4.1) |
+| `/collection` | Which of the 47 prefectures have come up                                                                           |
+
+The app needs an API that knows `area`. An older one answers `400` to a request that names an area, so deploy the API before releasing the app.
+
 ## Ads
 
 The start screen shows one AdMob banner in its 「広告」 region (Issue #15). The owner chose `react-native-google-mobile-ads` for AdMob and its built-in `AdsConsent` for Google's User Messaging Platform consent, and `expo-tracking-transparency` for iOS App Tracking Transparency (Issue #15, option A, 2026-11-18). On every launch the app runs consent first, then (iOS only) the tracking prompt, then starts the SDK, and only then requests a banner. A refusal falls back to non-personalised ads, and a failure at any step shows no banner and never affects generating, history or the map links. A banner that fails to load is requested again at most twice.

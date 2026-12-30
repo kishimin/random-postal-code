@@ -82,6 +82,26 @@ describe("fetchRandomPostalCode", () => {
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
+  test("names the chosen area in the request", async () => {
+    const request = vi.fn<typeof fetch>(() =>
+      Promise.resolve(respond(200, tokyo)),
+    );
+
+    await fetchRandomPostalCode(`${origin}/`, request, {
+      area: "kyushu-okinawa",
+    });
+
+    expect(request.mock.calls[0]?.[0]).toBe(
+      `${origin}/api/random?area=kyushu-okinawa`,
+    );
+    // Nothing else a person keeps may ride along (Issue #191).
+    expect(request.mock.calls[0]?.[1]?.headers).toEqual({
+      Accept: "application/json",
+      "Cache-Control": "no-store",
+    });
+    expect(request.mock.calls[0]?.[1]).not.toHaveProperty("body");
+  });
+
   test("sets no cache mode, which React Native's fetch would turn into a query the API rejects", async () => {
     const request = vi.fn<typeof fetch>(() =>
       Promise.resolve(respond(200, tokyo)),

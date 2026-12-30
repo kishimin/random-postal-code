@@ -1,6 +1,7 @@
 import {
   apiErrorResponseSchema,
   postalCodeSchema,
+  type Area,
   type PostalCode,
 } from "@zipnami/shared";
 
@@ -68,8 +69,8 @@ const responseOf = async (
     // which OkHttp and NSURLSession honour, and not as fetch's `cache`
     // option like the Web client: React Native's fetch is whatwg-fetch,
     // which turns `cache: "no-store"` into a `?_=<time>` query on a GET,
-    // and the API rejects every query parameter with 400 (api-design.md
-    // section 4.1).
+    // and the API rejects every query parameter but `area` with 400
+    // (api-design.md section 4.1).
     return await request(url, {
       headers: { Accept: "application/json", "Cache-Control": "no-store" },
       signal,
@@ -101,18 +102,24 @@ const answerOf = async (
  * postal code, or throws a `GenerationError` saying why there is none.
  * @param {string | undefined} apiBaseUrl - The configured API origin.
  * @param {FetchFunction} [request] - The fetch to use.
- * @param {{ timeoutMs?: number }} [options] - Limits for the request.
+ * @param {{ timeoutMs?: number, area?: Area }} [options] - How to ask.
  * @param {number} [options.timeoutMs] - When to give up and report offline.
+ * @param {Area} [options.area] - The area to draw from; all of Japan without.
  */
 export const fetchRandomPostalCode = async (
   apiBaseUrl: string | undefined,
   request: FetchFunction = fetch,
-  { timeoutMs = GENERATION_TIMEOUT_MS }: { timeoutMs?: number } = {},
+  {
+    timeoutMs = GENERATION_TIMEOUT_MS,
+    area,
+  }: { timeoutMs?: number; area?: Area | undefined } = {},
 ): Promise<PostalCode> => {
-  const url = randomPostalCodeUrl(apiBaseUrl);
+  const endpoint = randomPostalCodeUrl(apiBaseUrl);
   // A build without a usable API origin cannot generate at all; that is the
   // build's fault, not the person's connection.
-  if (url === undefined) throw new GenerationError("unexpected");
+  if (endpoint === undefined) throw new GenerationError("unexpected");
+  // Every area is ASCII letters, digits and hyphens, so nothing is encoded.
+  const url = area === undefined ? endpoint : `${endpoint}?area=${area}`;
 
   const controller = new AbortController();
   const timer = setTimeout(() => {

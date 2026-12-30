@@ -1,4 +1,5 @@
 import { postalCodeSchema, type PostalCode } from "@zipnami/shared";
+import { parseStoredList } from "./stored-list";
 
 /** How many results the history keeps (Issue #14). */
 export const HISTORY_LIMIT = 20;
@@ -22,25 +23,6 @@ export const prependToHistory = (
 ): PostalCode[] => [result, ...history].slice(0, HISTORY_LIMIT);
 
 /**
- * The history once the stored one has been read. Results made while the
- * read was pending are newer than anything stored, so they come first.
- * @param {readonly PostalCode[]} current - Results made since the app opened.
- * @param {readonly PostalCode[]} stored - The history read from the device.
- */
-export const mergeLoadedHistory = (
-  current: readonly PostalCode[],
-  stored: readonly PostalCode[],
-): PostalCode[] => [...current, ...stored].slice(0, HISTORY_LIMIT);
-
-const parseJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    return undefined;
-  }
-};
-
-/**
  * The history a stored value holds, or an empty one when there is none or it
  * cannot be trusted. Anything the shared contract rejects discards the whole
  * value: a half-valid history would show entries nobody can explain, and
@@ -48,12 +30,8 @@ const parseJson = (text: string): unknown => {
  * @param {string | null} stored - What the device returned for the key.
  */
 export const parseStoredHistory = (stored: string | null): PostalCode[] => {
-  if (stored === null) return [];
-  const value = parseJson(stored);
-  if (!Array.isArray(value)) return [];
-
   const history: PostalCode[] = [];
-  for (const entry of value as unknown[]) {
+  for (const entry of parseStoredList(stored)) {
     const parsed = postalCodeSchema.safeParse(entry);
     if (!parsed.success) return [];
     history.push(parsed.data);

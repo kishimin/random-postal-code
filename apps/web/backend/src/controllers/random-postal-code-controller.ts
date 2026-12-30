@@ -1,4 +1,4 @@
-import type { ApiErrorCode } from "@zipnami/shared";
+import { areaSchema, type ApiErrorCode, type Area } from "@zipnami/shared";
 import type { Context, Hono } from "hono";
 import type { PostalCodeRepository } from "../repositories/postal-code-repository.ts";
 import { selectRandomPostalCode } from "../services/random-postal-code-service.ts";
@@ -32,6 +32,38 @@ const hasRequestBody = (
     (contentLength !== undefined && contentLength !== "0") ||
     c.req.header("transfer-encoding") !== undefined
   );
+};
+
+type AreaQuery =
+  | { readonly valid: true; readonly area: Area | undefined }
+  | { readonly valid: false; readonly message: string };
+
+/**
+ * Reads the one query parameter the endpoint takes, `area` (api-design.md
+ * section 4.1). Anything else is refused rather than ignored, so a misspelled
+ * filter never looks like one that worked. A repeated `area` is refused too:
+ * picking one of the two would answer a question the client did not ask.
+ */
+const readAreaQuery = (
+  queries: Readonly<Record<string, readonly string[]>>,
+): AreaQuery => {
+  if (Object.keys(queries).some((name) => name !== "area")) {
+    return {
+      valid: false,
+      message: "This endpoint accepts no query parameter other than area.",
+    };
+  }
+  const values = queries["area"];
+  if (values === undefined) return { valid: true, area: undefined };
+
+  const parsed = areaSchema.safeParse(values[0]);
+  return values.length === 1 && parsed.success
+    ? { valid: true, area: parsed.data }
+    : {
+        valid: false,
+        message:
+          "The area is not a prefecture code or region this endpoint knows.",
+      };
 };
 
 /**
@@ -118,20 +150,20 @@ export const registerRandomPostalCodeRoute = (
       );
     }
 
-    if (Object.keys(c.req.query()).length > 0) {
+    const query = readAreaQuery(c.req.queries());
+
+    if (!query.valid) {
       return respondAndLog(
         400,
         "INVALID_REQUEST",
-        respondWithApiError(
-          c,
-          400,
-          "INVALID_REQUEST",
-          "This endpoint accepts no query parameters.",
-        ),
+        respondWithApiError(c, 400, "INVALID_REQUEST", query.message),
       );
     }
 
-    const result = await selectRandomPostalCode(deps.postalCodeRepository);
+    const result = await selectRandomPostalCode(
+      deps.postalCodeRepository,
+      query.area,
+    );
 
     switch (result.outcome) {
       case "ok":

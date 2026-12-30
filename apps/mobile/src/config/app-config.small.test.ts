@@ -67,6 +67,20 @@ describe("app.config", () => {
   });
 });
 
+// Android copies an app's storage to the person's Google account unless the
+// app says no. The privacy policy and the Data safety answers say that the
+// history, favorites and notes stay on the device (Issue #191).
+describe("app.config for Android backup", () => {
+  test.each([
+    ["production", productionAdMobEnv],
+    ["diagnostic", {}],
+    ["development", {}],
+    [undefined, {}],
+  ])("the %s profile keeps the app's data out of backups", (profile, env) => {
+    expect(resolve(profile, env).android?.allowBackup).toBe(false);
+  });
+});
+
 // Issue #173: the diagnostic profile is the release build with R8, plus a
 // trace that logs who calls System.exit.
 describe("app.config for the diagnostic profile", () => {

@@ -65,7 +65,25 @@ GET /api/random HTTP/1.1
 Accept: application/json
 ```
 
-The endpoint accepts no path parameter, query parameter, or request body. Unknown query parameters are rejected with `400` so misspelled or unsupported filters do not silently change client expectations.
+The endpoint accepts no path parameter and no request body. Its only query parameter is the optional `area` (Issue #191), which the mobile app sends and the Web client does not. Any other query parameter is rejected with `400` so misspelled or unsupported filters do not silently change client expectations.
+
+`area` limits the draw to one prefecture or one region:
+
+| `area`                                                                                     | Draws from                                                                  |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| absent                                                                                     | All of Japan                                                                |
+| `01` to `47`                                                                               | The prefecture with that JIS X 0401 code, always two digits (`13` is Tokyo) |
+| `hokkaido`, `tohoku`, `kanto`, `chubu`, `kinki`, `chugoku`, `shikoku`, or `kyushu-okinawa` | Every prefecture of that region, as `packages/shared` lists them            |
+
+- A postal code belongs to a prefecture when at least one of its addresses is in it, so one code can belong to more than one prefecture or region.
+- Every postal code that belongs to the area has the same selection probability, however many of its addresses are in the area.
+- The response is unchanged by the filter: it carries every address of the postal code, including any outside the area.
+- A value outside the table, an empty value, or a repeated `area` is rejected with `400`.
+
+```http
+GET /api/random?area=13 HTTP/1.1
+Accept: application/json
+```
 
 Success:
 
@@ -93,13 +111,13 @@ X-Request-Id: 01JEXAMPLE0000000000000000
 
 ### 4.2 Error Responses
 
-| Condition                                      | Status | Code                 | Retry guidance                              |
-| ---------------------------------------------- | -----: | -------------------- | ------------------------------------------- |
-| Unsupported query parameter or request body    |    400 | `INVALID_REQUEST`    | Correct the request; do not retry unchanged |
-| Dataset missing, unreadable, empty, or invalid |    503 | `DATA_UNAVAILABLE`   | Retry may succeed after deployment recovery |
-| Unexpected application failure                 |    500 | `INTERNAL_ERROR`     | Retry with bounded backoff                  |
-| Unknown route                                  |    404 | `NOT_FOUND`          | Do not retry unchanged                      |
-| Unsupported method on `/api/random`            |    405 | `METHOD_NOT_ALLOWED` | Use `GET`                                   |
+| Condition                                                                                 | Status | Code                 | Retry guidance                              |
+| ----------------------------------------------------------------------------------------- | -----: | -------------------- | ------------------------------------------- |
+| Unknown query parameter, unknown `area`, or request body                                  |    400 | `INVALID_REQUEST`    | Correct the request; do not retry unchanged |
+| Dataset missing, unreadable, empty, invalid, or without any postal code in a valid `area` |    503 | `DATA_UNAVAILABLE`   | Retry may succeed after deployment recovery |
+| Unexpected application failure                                                            |    500 | `INTERNAL_ERROR`     | Retry with bounded backoff                  |
+| Unknown route                                                                             |    404 | `NOT_FOUND`          | Do not retry unchanged                      |
+| Unsupported method on `/api/random`                                                       |    405 | `METHOD_NOT_ALLOWED` | Use `GET`                                   |
 
 The stable error envelope applies to application failures:
 
@@ -151,7 +169,7 @@ GeneratedDatasetRepository (infrastructure)
 
 - The model defines `Address`, `PostalCode`, and their invariants without HTTP or framework imports.
 - `PostalCodeRepository` exposes the normalized collection to the application layer without leaking file or Worker binding types.
-- `RandomPostalCodeService` selects one index uniformly from the number of unique postal codes.
+- `RandomPostalCodeService` selects one index uniformly from the number of unique postal codes, or of those that belong to the requested area.
 - `GeneratedDatasetRepository` loads and validates the build-time artifact and translates infrastructure failures to `DataUnavailable`.
 - The controller accepts the request, invokes the service, and maps application results to HTTP only.
 
@@ -185,7 +203,7 @@ Tests cover:
 
 - shared schema acceptance and rejection, including seven digits and non-empty addresses;
 - exact-address preservation and invalid artifact rejection;
-- first and last selectable indices and unique-postal-code sampling;
+- first and last selectable indices and unique-postal-code sampling, with and without an area;
 - success headers and payload;
 - `400`, `404`, `405`, `413`, `415`, `500`, and `503` mappings without internal detail leakage;
 - exact allowed origins, denied origins, `Vary: Origin`, and absence of wildcard CORS;

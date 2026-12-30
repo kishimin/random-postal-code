@@ -1,4 +1,4 @@
-import type { PostalCode } from "@zipnami/shared";
+import type { Area, PostalCode } from "@zipnami/shared";
 import { useCallback, useReducer, useRef } from "react";
 import { mobileConfig } from "../config/env";
 import {
@@ -17,10 +17,13 @@ import { failureOf, fetchRandomPostalCode } from "../lib/random-postal-code";
  *
  * `onSucceeded` is told of each successful result, which the history
  * records. It must be stable, or `generate` changes on every render.
+ *
+ * `area` is what the next generation draws from; undefined is all of Japan.
  */
 export const useGenerator = (
   apiBaseUrl: string | undefined = mobileConfig.apiBaseUrl,
   onSucceeded?: (result: PostalCode) => void,
+  area?: Area,
 ): { state: GeneratorState; generate: () => void } => {
   const [state, dispatch] = useReducer(generatorReducer, initialGeneratorState);
   const inFlight = useRef(false);
@@ -32,7 +35,7 @@ export const useGenerator = (
 
     // The guard is released before the state that re-enables the action is
     // dispatched, so the action is never shown enabled while still refused.
-    void fetchRandomPostalCode(apiBaseUrl).then(
+    void fetchRandomPostalCode(apiBaseUrl, fetch, { area }).then(
       (result) => {
         inFlight.current = false;
         dispatch({ type: "succeeded", result });
@@ -43,7 +46,7 @@ export const useGenerator = (
         dispatch({ type: "failed", failure: failureOf(error) });
       },
     );
-  }, [apiBaseUrl, onSucceeded]);
+  }, [apiBaseUrl, area, onSucceeded]);
 
   return { state, generate };
 };

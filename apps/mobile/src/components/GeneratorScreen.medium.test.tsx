@@ -13,9 +13,11 @@ import {
   waitFor,
   within,
 } from "@testing-library/react-native";
+import { Slot } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import { AccessibilityInfo, Linking } from "react-native";
 import { GeneratorScreen } from "./GeneratorScreen";
+import { PlacesProvider } from "./PlacesProvider";
 
 const origin = "https://api.example.test";
 
@@ -33,6 +35,11 @@ const originalFetch = globalThis.fetch;
 const renderScreen = async (request: typeof fetch): Promise<void> => {
   globalThis.fetch = request;
   await renderRouter({
+    _layout: () => (
+      <PlacesProvider>
+        <Slot />
+      </PlacesProvider>
+    ),
     index: () => <GeneratorScreen apiBaseUrl={origin} />,
     info: () => null,
   });

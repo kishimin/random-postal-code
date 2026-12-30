@@ -6,8 +6,9 @@ The iOS production build is the subject: `eas build --platform ios --profile pro
 
 ## What the app does with data
 
-- Zipnami asks the Zipnami API for a random postal code and its addresses. The request carries no identifier of the person, the device or the advertising identifier, and the API stores none (`docs/design.md` section 7).
+- Zipnami asks the Zipnami API for a random postal code and its addresses. When the person has chosen a region or prefecture to draw from, the request names it, and the API uses it only to pick the postal code. It is a choice in the app, not the person's location. The request carries no identifier of the person, the device or the advertising identifier, and the API stores none (`docs/design.md` section 7).
 - Generation history is kept only on the device, in `@react-native-async-storage/async-storage`, at most 20 entries. The history is not collected: it never leaves the device and is not synchronised.
+- Favorites, the notes written on them (at most 200 characters each) and the prefecture collection (Issue #191) are kept only on the device, in the same storage. They are not collected: they never leave the device and are not synchronised.
 - The app uses no location, camera, microphone or contacts permission. The address maps are links that open Google Maps outside the app.
 - The only other code that handles data is Google's advertising code, listed next.
 
@@ -17,7 +18,7 @@ The iOS production build is the subject: `eas build --platform ios --profile pro
 - Google Mobile Ads SDK (iOS) 13.10.0 (the AdMob SDK the wrapper bundles)
 - User Messaging Platform (iOS) 3.1.0 (Google's consent SDK, called through `AdsConsent`)
 - expo-tracking-transparency (draws the App Tracking Transparency prompt; configured in `apps/mobile/app.config.ts`)
-- @react-native-async-storage/async-storage 2.2.0 (on-device storage of the history; no network access)
+- @react-native-async-storage/async-storage 2.2.0 (on-device storage of the history, favorites, notes and prefecture collection; no network access)
 
 When a version changes, update the line and re-read Google's current disclosure guidance for the new Google Mobile Ads SDK before the next release.
 
@@ -40,7 +41,8 @@ Google publishes no table that maps the AdMob SDK on iOS to App Store Connect's 
 ### Declared as not collected
 
 - Generation history: kept only on the device and never sent anywhere, so the history is declared as not collected.
-- Contact info, user content, search history, browsing history, purchases, financial info, health and fitness, sensitive info, contacts: the app has no account, no form and no such feature.
+- Favorites, their notes and the prefecture collection: kept only on the device and never sent anywhere, so they are not collected. A note is text the person writes, which would be user content if it ever left the device.
+- Contact info, user content, search history, browsing history, purchases, financial info, health and fitness, sensitive info, contacts: the app has no account and no form, and sends none of these anywhere.
 - Precise location: the app never requests location permission.
 
 ## Tracking
@@ -69,4 +71,4 @@ Where Google's User Messaging Platform requires it (the EEA, the UK and Switzerl
 These are the points that could not be checked from the repository.
 
 - The answers follow Google's AdMob guidance as generously as the console allows. If App Store Connect's wording asks differently at a later submission, follow the console and record the difference under Evidence in `docs/app-store-release-checklist.md`.
-- The privacy policy at https://zipnami.pages.dev/privacy describes the iOS app's advertising, tracking permission and history. It must be publicly reachable when the form is submitted.
+- The privacy policy at https://zipnami.pages.dev/privacy describes the iOS app's advertising, tracking permission, history, favorites, notes and prefecture collection. It must be publicly reachable when the form is submitted.
