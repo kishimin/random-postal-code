@@ -9,6 +9,7 @@ The Android production build is the subject: `eas build --platform android --pro
 - Zipnami asks the Zipnami API for a random postal code and its addresses. When the person has chosen a region or prefecture to draw from, the request names it, and the API uses it only to pick the postal code. It is a choice in the app, not the person's location. The request carries no identifier of the person, the device or the advertising ID, and the API stores none (`docs/design.md` section 7).
 - Generation history is kept only on the device, in `@react-native-async-storage/async-storage`, at most 20 entries. It is not collected: it never leaves the device and is not synchronised.
 - Favorites, the notes written on them (at most 200 characters each) and the prefecture collection (Issue #191) are kept only on the device, in the same storage. They are not collected: they never leave the device and are not synchronised.
+- Android's own backup of app data to the person's Google account is turned off (`android.allowBackup` is `false` in `apps/mobile/app.config.ts`), so none of the above is copied there either.
 - The app uses no location, camera, microphone or contacts permission. The address maps are links that open Google Maps outside the app.
 - The only other code that handles data is Google's advertising code, listed next.
 

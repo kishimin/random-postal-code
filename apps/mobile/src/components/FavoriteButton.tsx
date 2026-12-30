@@ -16,13 +16,16 @@ import { placesText } from "../lib/places-text";
  * @param {object} props - The component props.
  * @param {PostalCode} props.result - The result it is about.
  * @param {string} props.displayed - Its postal code as shown, such as 100-0001.
+ * @param {boolean} [props.hasUnsavedNote] - Whether a note is being written.
  */
 export const FavoriteButton = ({
   result,
   displayed,
+  hasUnsavedNote = false,
 }: {
   result: PostalCode;
   displayed: string;
+  hasUnsavedNote?: boolean;
 }) => {
   const { favorites, addToFavorites, removeFromFavorites } = usePlaces();
   const favorite = findFavorite(favorites, result.postalCode);
@@ -56,7 +59,7 @@ export const FavoriteButton = ({
   const onPress =
     favorite === undefined
       ? add
-      : favorite.note === ""
+      : favorite.note === "" && !hasUnsavedNote
         ? remove
         : confirmRemoval;
 

@@ -87,13 +87,14 @@ const favoriteFrom = (entry: unknown): Favorite | undefined => {
   const result = postalCodeSchema.safeParse(entry);
   if (!result.success) return undefined;
   const { note } = entry as { note?: unknown };
-  return typeof note === "string" ? { ...result.data, note } : undefined;
+  return { ...result.data, note: typeof note === "string" ? note : "" };
 };
 
 /**
  * The favorites a stored value holds. Entries that cannot be read are left
  * out and the rest kept, unlike the history, which discards everything: a
- * person chose each of these and may have written on it.
+ * person chose each of these and may have written on it. For the same reason
+ * a place whose note cannot be read stays, without the note.
  * @param {string | null} stored - What the device returned for the key.
  */
 export const parseStoredFavorites = (

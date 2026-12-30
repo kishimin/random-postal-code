@@ -29,6 +29,7 @@ import { AlertBox } from "./AlertBox";
 import { FavoriteButton } from "./FavoriteButton";
 import { MapFailureAlert } from "./MapFailureAlert";
 import { PrivacyOptionsButton } from "./PrivacyOptionsButton";
+import { StorageProblemAlert } from "./StorageProblemAlert";
 
 const actionLabelOf = (state: GeneratorState): string => {
   switch (state.status) {
@@ -163,7 +164,8 @@ export const GeneratorScreen = ({
   apiBaseUrl?: string | undefined;
 }) => {
   const { history, record } = useGenerationHistory();
-  const { area, collectFrom } = usePlaces();
+  const { area, collectFrom, favoritesProblem, collectionProblem } =
+    usePlaces();
   const recordResult = useCallback(
     (result: PostalCode) => {
       record(result);
@@ -208,6 +210,8 @@ export const GeneratorScreen = ({
           body={generatorText.failure[state.failure]}
         />
       ) : null}
+
+      <StorageProblemAlert problem={favoritesProblem ?? collectionProblem} />
 
       <MapFailureAlert failed={map.failed} failureCount={map.failureCount} />
 

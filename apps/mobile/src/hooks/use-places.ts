@@ -66,6 +66,8 @@ export type Places = {
   readonly collected: readonly PrefectureCode[];
   readonly collectionProblem: StorageProblem | undefined;
   readonly collectFrom: (result: PostalCode) => void;
+  /** Rises with every change that could not be stored. */
+  readonly storageFailureCount: number;
   /** The area to draw from; undefined is all of Japan. */
   readonly area: Area | undefined;
   readonly chooseArea: (area: Area | undefined) => void;
@@ -110,6 +112,8 @@ export const usePlacesState = (): Places => {
     [updateCollection],
   );
 
+  const storageFailureCount = favorites.failureCount + collection.failureCount;
+
   return useMemo(
     () => ({
       favorites: favorites.value,
@@ -120,6 +124,7 @@ export const usePlacesState = (): Places => {
       collected: collection.value,
       collectionProblem: collection.problem,
       collectFrom,
+      storageFailureCount,
       area,
       chooseArea,
     }),
@@ -132,6 +137,7 @@ export const usePlacesState = (): Places => {
       collection.value,
       collection.problem,
       collectFrom,
+      storageFailureCount,
       area,
     ],
   );

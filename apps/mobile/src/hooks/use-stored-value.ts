@@ -71,6 +71,8 @@ export const useStoredValue = <T>(
   value: T;
   loaded: boolean;
   problem: StorageProblem | undefined;
+  /** Rises with every failed write, so a repeated failure is a change too. */
+  failureCount: number;
   update: (update: Update<T>) => void;
 } => {
   const [state, dispatch] = useReducer<State<T>, [Event<T>]>(reduce, {
@@ -78,7 +80,7 @@ export const useStoredValue = <T>(
     value: storage.initial,
     pending: [],
   });
-  const [unsaved, setUnsaved] = useState(false);
+  const [writing, setWriting] = useState({ failed: false, failureCount: 0 });
   // Writes go one after another: two at once may finish in either order, and
   // the older value would then be the one that stays.
   const writes = useRef(Promise.resolve());
@@ -107,10 +109,13 @@ export const useStoredValue = <T>(
       .then(() => storage.write(value))
       .then(
         () => {
-          setUnsaved(false);
+          setWriting((previous) => ({ ...previous, failed: false }));
         },
         () => {
-          setUnsaved(true);
+          setWriting(({ failureCount }) => ({
+            failed: true,
+            failureCount: failureCount + 1,
+          }));
         },
       );
   }, [phase, storage, value]);
@@ -123,7 +128,12 @@ export const useStoredValue = <T>(
     value,
     loaded: phase !== "reading",
     problem:
-      phase === "unreadable" ? "unreadable" : unsaved ? "unsaved" : undefined,
+      phase === "unreadable"
+        ? "unreadable"
+        : writing.failed
+          ? "unsaved"
+          : undefined,
+    failureCount: writing.failureCount,
     update,
   };
 };
