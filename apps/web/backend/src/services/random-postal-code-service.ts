@@ -1,4 +1,9 @@
-import { postalCodeSchema, type PostalCode } from "@zipnami/shared";
+import {
+  postalCodeSchema,
+  prefectureNamesIn,
+  type Area,
+  type PostalCode,
+} from "@zipnami/shared";
 import type { PostalCodeRepository } from "../repositories/postal-code-repository.ts";
 import { pickRandomIndex } from "./pick-random-index.ts";
 
@@ -48,8 +53,47 @@ const isUsableCollection = (postalCodes: readonly PostalCode[]): boolean => {
 };
 
 /**
+ * How often an area's draw is repeated before the area's postal codes are
+ * listed instead. The smallest prefecture, 香川県, holds 1 in 170 of the
+ * dataset's postal codes, so all of these miss with a probability of about
+ * 1 in 10^13.
+ */
+const AREA_DRAW_LIMIT = 5000;
+
+/**
+ * Picks one of the postal codes that have an address in `area`, each equally
+ * likely, or undefined when there is none.
+ *
+ * It draws from the whole collection until it lands in the area: every draw
+ * is uniform, so what it lands on is uniform among the area's postal codes.
+ * Listing them first would be simpler, but one pass over the full dataset
+ * takes about 6 ms on a development machine, too close to the Workers Free
+ * plan's 10 ms of CPU per request (Issue #88). The list is therefore only the
+ * fallback that ends a run of misses and detects an area with nothing in it.
+ */
+const pickInArea = (
+  postalCodes: readonly PostalCode[],
+  area: Area,
+): PostalCode | undefined => {
+  const names = prefectureNamesIn(area);
+  const isInArea = (postalCode: PostalCode | undefined): boolean =>
+    postalCode?.addresses.some(({ prefecture }) => names.has(prefecture)) ??
+    false;
+
+  // An iterator, so only as many draws are made as it takes to land.
+  for (const _draw of Array(AREA_DRAW_LIMIT).keys()) {
+    const drawn = postalCodes[pickRandomIndex(postalCodes.length)];
+    if (isInArea(drawn)) return drawn;
+  }
+
+  const inArea = postalCodes.filter(isInArea);
+  return inArea[pickRandomIndex(inArea.length)];
+};
+
+/**
  * Selects one postal code uniformly at random from what the repository
- * exposes, or reports why none could be selected.
+ * exposes, or from the part of it that belongs to `area` when one is given,
+ * or reports why none could be selected.
  *
  * A repository rejection is caught here rather than left to propagate: it is
  * a failure no lower layer translated into an explicit collection state, so
@@ -60,6 +104,7 @@ const isUsableCollection = (postalCodes: readonly PostalCode[]): boolean => {
  */
 export const selectRandomPostalCode = async (
   repository: PostalCodeRepository,
+  area?: Area,
 ): Promise<PostalCodeSelectionResult> => {
   const postalCodes = await repository.listPostalCodes().catch(() => undefined);
 
@@ -74,6 +119,16 @@ export const selectRandomPostalCode = async (
 
   if (!usable) {
     return { outcome: "dataUnavailable" };
+  }
+
+  if (area !== undefined) {
+    const inArea = pickInArea(postalCodes, area);
+
+    // The area itself is valid, so a dataset without any postal code in it is
+    // an incomplete dataset, not a wrong request (api-design.md section 4.2).
+    return inArea === undefined
+      ? { outcome: "dataUnavailable" }
+      : { outcome: "ok", postalCode: inArea };
   }
 
   const index = pickRandomIndex(postalCodes.length);
