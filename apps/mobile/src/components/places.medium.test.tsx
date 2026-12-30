@@ -15,10 +15,12 @@ import {
   waitFor,
   within,
 } from "@testing-library/react-native";
+import { router } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import path from "node:path";
 import { AccessibilityInfo, Alert, Linking } from "react-native";
 import { FAVORITES_STORAGE_KEY, type Favorite } from "../lib/favorites";
+import { HISTORY_STORAGE_KEY } from "../lib/generation-history";
 import { COLLECTION_STORAGE_KEY } from "../lib/prefecture-collection";
 
 /*
@@ -26,6 +28,9 @@ import { COLLECTION_STORAGE_KEY } from "../lib/prefecture-collection";
  * acceptance test holds: what is announced, what is asked before something is
  * lost, and what a person is told when the device cannot keep their data.
  */
+
+// Read when the routes are first loaded, which open() does.
+process.env.EXPO_PUBLIC_API_BASE_URL = "https://api.example.test";
 
 const tokyo: PostalCode = {
   postalCode: "1000001",
@@ -67,6 +72,38 @@ const alertText = (): string =>
     .map((element) => [element.props.children].flat().join(""))
     .join("。");
 
+/** Makes reading the storage fail for some keys while `run` runs. */
+const whileUnreadable = async (
+  isUnreadable: (key: string) => boolean,
+  run: () => Promise<void>,
+): Promise<void> => {
+  // Put back by hand: the library's mock is not a spy, so
+  // jest.restoreAllMocks() would leave the replacement in place.
+  const getItem = jest.mocked(AsyncStorage.getItem);
+  const original = getItem.getMockImplementation();
+  if (original === undefined) throw new Error("no storage mock");
+  getItem.mockImplementation((key, callback) =>
+    isUnreadable(key)
+      ? Promise.reject(new Error("unavailable"))
+      : original(key, callback),
+  );
+  try {
+    await run();
+  } finally {
+    getItem.mockImplementation(original);
+  }
+};
+
+const announced = (message: string): number =>
+  announce.mock.calls.filter(([spoken]) => spoken === message).length;
+
+const originalFetch = globalThis.fetch;
+
+const respondWithTokyo = (): void => {
+  globalThis.fetch = () =>
+    Promise.resolve(new Response(JSON.stringify(tokyo), { status: 200 }));
+};
+
 let announce: jest.SpiedFunction<
   typeof AccessibilityInfo.announceForAccessibility
 >;
@@ -81,6 +118,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  globalThis.fetch = originalFetch;
   jest.restoreAllMocks();
 });
 
@@ -94,6 +132,23 @@ const answerConfirmation = async (text: string): Promise<void> => {
   });
   await settle();
 };
+
+describe("adding a favorite", () => {
+  test("is announced, because only the button's label shows it", async () => {
+    respondWithTokyo();
+    await open("/");
+    await press("ランダム生成する");
+
+    await fireEvent.press(
+      within(screen.getByLabelText("今回の結果")).getByRole("button", {
+        name: "郵便番号 100-0001 をお気に入りに追加",
+      }),
+    );
+    await settle();
+
+    expect(announce).toHaveBeenLastCalledWith("お気に入りに追加しました");
+  });
+});
 
 describe("removing a favorite", () => {
   test("without a note happens at once and is announced", async () => {
@@ -123,6 +178,48 @@ describe("removing a favorite", () => {
   });
 });
 
+describe("a note that has not been saved", () => {
+  beforeEach(async () => {
+    await storeFavorites([{ ...tokyo, note: "" }]);
+    await open("/favorites");
+  });
+
+  const storedNote = async (): Promise<string | undefined> => {
+    const raw = await AsyncStorage.getItem(FAVORITES_STORAGE_KEY);
+    return (JSON.parse(raw ?? "[]") as Favorite[])[0]?.note;
+  };
+
+  test("is saved when the person leaves the field", async () => {
+    const field = screen.getByLabelText(noteLabel);
+    await fireEvent.changeText(field, "春に行く");
+    await fireEvent(field, "blur");
+    await settle();
+
+    expect(await storedNote()).toBe("春に行く");
+  });
+
+  test("is saved when the person leaves the screen from within the field", async () => {
+    await fireEvent.changeText(screen.getByLabelText(noteLabel), "春に行く");
+    await act(() => {
+      router.replace("/collection");
+    });
+    await settle();
+
+    expect(screen.queryByLabelText(noteLabel)).toBeNull();
+    expect(await storedNote()).toBe("春に行く");
+  });
+
+  test("is asked about before the favorite is removed", async () => {
+    await fireEvent.changeText(screen.getByLabelText(noteLabel), "春に行く");
+    await press(removeTokyo);
+
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    await answerConfirmation("外す");
+    expect(screen.queryByLabelText("お気に入り 100-0001")).toBeNull();
+    expect(await storedNote()).toBeUndefined();
+  });
+});
+
 describe("a favorite's note", () => {
   beforeEach(async () => {
     await storeFavorites([{ ...tokyo, note: "皇居" }]);
@@ -149,12 +246,25 @@ describe("a favorite's note", () => {
     expect(saveIsDisabled()).toBe(true);
     expect(alertText()).toBe("メモは200文字までです。1文字減らしてください。");
     expect(screen.getByLabelText(noteLabel).props.value).toBe(tooLong);
+
+    // Announced when the limit is passed, not again with every character.
+    await fireEvent.changeText(
+      screen.getByLabelText(noteLabel),
+      `${tooLong}波`,
+    );
+    expect(
+      announce.mock.calls.filter(([spoken]) =>
+        String(spoken).startsWith("メモは200文字までです"),
+      ),
+    ).toHaveLength(1);
   });
 });
 
 describe("a favorite's address", () => {
   test("that cannot be opened in a map is reported within its favorite", async () => {
-    jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("no handler"));
+    jest
+      .spyOn(Linking, "openURL")
+      .mockRejectedValueOnce(new Error("no handler"));
     await storeFavorites([{ ...tokyo, note: "" }]);
     await open("/favorites");
 
@@ -177,24 +287,53 @@ describe("a device that cannot keep the data", () => {
   const unsaved =
     "この端末に保存できませんでした。最後の変更は、アプリを閉じると消えます。";
 
-  test.each(["/favorites", "/collection"])(
-    "says on %s that the stored data could not be read",
+  test.each(["/", "/favorites", "/collection"])(
+    "says on %s, and aloud once, that the stored data could not be read",
     async (route) => {
-      const getItem = jest.mocked(AsyncStorage.getItem);
-      const original = getItem.getMockImplementation();
-      if (original === undefined) throw new Error("no storage mock");
-      getItem.mockImplementation(() =>
-        Promise.reject(new Error("unavailable")),
-      );
-      try {
-        await open(route);
+      await whileUnreadable(
+        () => true,
+        async () => {
+          await open(route);
 
-        expect(alertText()).toBe(unreadable);
-      } finally {
-        getItem.mockImplementation(original);
-      }
+          expect(alertText()).toBe(unreadable);
+          expect(announced(unreadable)).toBe(1);
+        },
+      );
     },
   );
+
+  test("still shows and keeps the collection when only the history cannot be read", async () => {
+    await AsyncStorage.setItem(COLLECTION_STORAGE_KEY, JSON.stringify(["13"]));
+
+    await whileUnreadable(
+      (key) => key === HISTORY_STORAGE_KEY,
+      async () => {
+        await open("/collection");
+
+        expect(screen.getByLabelText("東京都 出た")).toBeTruthy();
+        expect(screen.queryByRole("alert")).toBeNull();
+      },
+    );
+  });
+
+  test("does not say a note was saved when it could not be, however often", async () => {
+    await storeFavorites([{ ...tokyo, note: "" }]);
+    await open("/favorites");
+    const setItem = jest.mocked(AsyncStorage.setItem);
+    const fail = () => Promise.reject(new Error("disk full"));
+
+    setItem.mockImplementationOnce(fail);
+    await fireEvent.changeText(screen.getByLabelText(noteLabel), "一");
+    await press(saveLabel);
+    expect(screen.queryByText("メモを保存しました")).toBeNull();
+    expect(announced(unsaved)).toBe(1);
+
+    setItem.mockImplementationOnce(fail);
+    await fireEvent.changeText(screen.getByLabelText(noteLabel), "二");
+    await press(saveLabel);
+    expect(screen.queryByText("メモを保存しました")).toBeNull();
+    expect(announced(unsaved)).toBe(2);
+  });
 
   test("says that a change could not be stored", async () => {
     await storeFavorites([{ ...tokyo, note: "" }]);
@@ -215,6 +354,30 @@ describe("the favorites screen", () => {
     await open("/favorites");
 
     expect(screen.getByText(/まだお気に入りはありません/)).toBeTruthy();
+  });
+});
+
+describe("a failed request for a chosen prefecture", () => {
+  test("collects nothing", async () => {
+    globalThis.fetch = () => Promise.reject(new TypeError("offline"));
+    await open("/area");
+    await fireEvent.press(screen.getByRole("radio", { name: "東京都" }));
+    await act(() => {
+      router.navigate("/");
+    });
+    await settle();
+    expect(
+      screen.getByRole("link", { name: "生成する範囲 東京都" }),
+    ).toBeTruthy();
+
+    await press("ランダム生成する");
+    await screen.findByRole("alert");
+    await fireEvent.press(
+      screen.getByRole("link", { name: "都道府県コレクション" }),
+    );
+    await settle();
+
+    expect(screen.getByLabelText("47都道府県のうち0が出ました")).toBeTruthy();
   });
 });
 
@@ -247,5 +410,12 @@ describe("the choice of area", () => {
         .getAllByRole("radio", { checked: true })
         .map((radio) => String(radio.props.accessibilityLabel)),
     ).toEqual(["中部地方"]);
+
+    // Every launch starts from all of Japan (docs/design.md section 6.3).
+    await screen.unmount();
+    await open("/area");
+    expect(
+      screen.getByRole("radio", { name: "日本全国", checked: true }),
+    ).toBeTruthy();
   });
 });

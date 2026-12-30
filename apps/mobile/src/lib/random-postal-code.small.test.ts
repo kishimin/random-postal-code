@@ -94,6 +94,12 @@ describe("fetchRandomPostalCode", () => {
     expect(request.mock.calls[0]?.[0]).toBe(
       `${origin}/api/random?area=kyushu-okinawa`,
     );
+    // Nothing else a person keeps may ride along (Issue #191).
+    expect(request.mock.calls[0]?.[1]?.headers).toEqual({
+      Accept: "application/json",
+      "Cache-Control": "no-store",
+    });
+    expect(request.mock.calls[0]?.[1]).not.toHaveProperty("body");
   });
 
   test("sets no cache mode, which React Native's fetch would turn into a query the API rejects", async () => {

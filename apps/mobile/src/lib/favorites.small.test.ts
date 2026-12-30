@@ -108,9 +108,17 @@ describe("parseStoredFavorites", () => {
 
   // Unlike the history, a favorite was chosen and written on by hand, so one
   // damaged entry must not take the others with it.
+  test("keeps a place whose note cannot be read, without the note", () => {
+    const stored = JSON.stringify([{ ...osaka, note: 5 }, tokyo]);
+
+    expect(parseStoredFavorites(stored)).toEqual([
+      { ...osaka, note: "" },
+      { ...tokyo, note: "" },
+    ]);
+  });
+
   test("drops only the entries that cannot be read", () => {
     const stored = JSON.stringify([
-      { ...osaka, note: 5 },
       { postalCode: "12", addresses: [], note: "" },
       null,
       { ...tokyo, note: "皇居" },

@@ -200,6 +200,27 @@ describe("selectRandomPostalCode", () => {
       },
     );
 
+    // Picking a prefecture of the region first would make the one Tokyo code
+    // come up every other time instead of once in four.
+    test("weighs a region's postal codes alike, however few its prefecture has", async () => {
+      const saitama = ["3500001", "3500002", "3500003"].map((code) =>
+        inPrefectures(code, "埼玉県"),
+      );
+      const collection = [tokyo, ...saitama, osaka, osaka];
+
+      const results = await Promise.all(
+        Array.from({ length: 1500 }, () => selectFrom(collection, "kanto")),
+      );
+      const tokyoDraws = results.filter(
+        (result) => result.outcome === "ok" && result.postalCode === tokyo,
+      ).length;
+
+      // 375 expected with a standard deviation of about 17; 750 if weighted
+      // by prefecture.
+      expect(tokyoDraws).toBeGreaterThan(250);
+      expect(tokyoDraws).toBeLessThan(500);
+    });
+
     test("reports dataUnavailable when no postal code belongs to the area", async () => {
       const result = await selectFrom([osaka, tokyo], "47");
 

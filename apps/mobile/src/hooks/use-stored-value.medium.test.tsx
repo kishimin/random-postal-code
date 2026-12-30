@@ -147,17 +147,25 @@ describe("useStoredValue", () => {
     });
   });
 
-  test("ignores a read that finishes after the app has gone", async () => {
-    const reading = deferred<Words>();
-    const storage = storageOf(() => reading.promise);
-    const { unmount } = await renderHook(() => useStoredValue(storage));
-
-    await unmount();
-    await act(async () => {
-      reading.resolve(["海"]);
-      await reading.promise;
+  test("ignores a read of a storage that is no longer used", async () => {
+    const slow = deferred<Words>();
+    const old = storageOf(() => slow.promise);
+    const current = storageOf(() => Promise.resolve(["波"]));
+    const { result, rerender } = await renderHook(
+      ({ storage }: { storage: ValueStorage<Words> }) =>
+        useStoredValue(storage),
+      { initialProps: { storage: old } },
+    );
+    await rerender({ storage: current });
+    await waitFor(() => {
+      expect(result.current.value).toEqual(["波"]);
     });
 
-    expect(storage.write).not.toHaveBeenCalled();
+    await act(async () => {
+      slow.resolve(["海"]);
+      await slow.promise;
+    });
+
+    expect(result.current.value).toEqual(["波"]);
   });
 });

@@ -18,18 +18,22 @@ describe("regions and prefectures", () => {
     );
   });
 
-  test("groups them into 8 regions of the sizes Issue #191 defines", () => {
+  test("groups them into the 8 regions Issue #191 defines, by name and size", () => {
     expect(
-      regions.map((region) => [region.id, region.prefectures.length]),
+      regions.map((region) => [
+        region.id,
+        region.name,
+        region.prefectures.length,
+      ]),
     ).toEqual([
-      ["hokkaido", 1],
-      ["tohoku", 6],
-      ["kanto", 7],
-      ["chubu", 9],
-      ["kinki", 7],
-      ["chugoku", 5],
-      ["shikoku", 4],
-      ["kyushu-okinawa", 8],
+      ["hokkaido", "北海道地方", 1],
+      ["tohoku", "東北地方", 6],
+      ["kanto", "関東地方", 7],
+      ["chubu", "中部地方", 9],
+      ["kinki", "近畿地方", 7],
+      ["chugoku", "中国地方", 5],
+      ["shikoku", "四国地方", 4],
+      ["kyushu-okinawa", "九州・沖縄地方", 8],
     ]);
   });
 
