@@ -2,7 +2,6 @@ import type { PostalCode } from "@zipnami/shared";
 import { describe, expect, test } from "vitest";
 import {
   HISTORY_LIMIT,
-  mergeLoadedHistory,
   parseStoredHistory,
   prependToHistory,
 } from "./generation-history";
@@ -46,23 +45,6 @@ describe("prependToHistory", () => {
     prependToHistory(before, resultOf(2));
 
     expect(before).toEqual([resultOf(1)]);
-  });
-});
-
-describe("mergeLoadedHistory", () => {
-  test("places results made while loading before the stored ones", () => {
-    expect(
-      mergeLoadedHistory([resultOf(3)], [resultOf(2), resultOf(1)]),
-    ).toEqual([resultOf(3), resultOf(2), resultOf(1)]);
-  });
-
-  test("keeps at most the limit, dropping the oldest stored entry", () => {
-    const stored = numbered(HISTORY_LIMIT);
-
-    expect(mergeLoadedHistory([resultOf(99)], stored)).toEqual([
-      resultOf(99),
-      ...stored.slice(0, HISTORY_LIMIT - 1),
-    ]);
   });
 });
 

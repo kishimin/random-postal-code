@@ -23,17 +23,6 @@ export const prependToHistory = (
 ): PostalCode[] => [result, ...history].slice(0, HISTORY_LIMIT);
 
 /**
- * The history once the stored one has been read. Results made while the
- * read was pending are newer than anything stored, so they come first.
- * @param {readonly PostalCode[]} current - Results made since the app opened.
- * @param {readonly PostalCode[]} stored - The history read from the device.
- */
-export const mergeLoadedHistory = (
-  current: readonly PostalCode[],
-  stored: readonly PostalCode[],
-): PostalCode[] => [...current, ...stored].slice(0, HISTORY_LIMIT);
-
-/**
  * The history a stored value holds, or an empty one when there is none or it
  * cannot be trusted. Anything the shared contract rejects discards the whole
  * value: a half-valid history would show entries nobody can explain, and
