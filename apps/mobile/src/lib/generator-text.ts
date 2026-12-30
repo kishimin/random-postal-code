@@ -7,7 +7,8 @@ import type { GenerationFailure } from "./random-postal-code";
  */
 export const generatorText = {
   brand: "ZIPNAMI",
-  intro: "日本全国から、ひとつの郵便番号を選びます。",
+  // The Web always draws from all of Japan; the app from the chosen area.
+  intro: (area: string) => `${area}から、ひとつの郵便番号を選びます。`,
   startAction: "ランダム生成する",
   regenerateAction: "もう一度、波に乗る",
   retryAction: "再試行する",

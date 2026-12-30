@@ -1,10 +1,5 @@
-import {
-  useCallback,
-  useEffect,
-  useReducer,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import type { StorageProblem } from "../lib/storage-problem";
 
 /**
  * Where a value lives on the device. It must be the same object on every
@@ -60,13 +55,6 @@ const reduce = <T>(state: State<T>, event: Event<T>): State<T> => {
       return { phase: "unreadable", value: state.value };
   }
 };
-
-/**
- * What a person should know about the value on screen: the stored one could
- * not be read, so this one lasts until the app closes, or the last change
- * could not be stored.
- */
-export type StorageProblem = "unreadable" | "unsaved";
 
 /**
  * A value kept on the device: read once, changed in memory at once, and

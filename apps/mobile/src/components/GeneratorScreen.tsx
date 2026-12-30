@@ -15,13 +15,19 @@ import { useAdsStartup } from "../hooks/use-ads-startup";
 import { useExternalMap } from "../hooks/use-external-map";
 import { useGenerationHistory } from "../hooks/use-generation-history";
 import { useGenerator } from "../hooks/use-generator";
+import { usePlaces } from "../hooks/use-places";
+import { areaName } from "../lib/area-name";
 import { announcementOf } from "../lib/generator-announcement";
 import type { GeneratorState } from "../lib/generator-state";
 import { shownResultOf } from "../lib/generator-state";
 import { generatorText } from "../lib/generator-text";
-import { fullAddressText } from "../lib/map-url";
+import { placesText } from "../lib/places-text";
 import { formatPostalCode } from "../lib/postal-code-label";
+import { AddressLinks } from "./AddressLinks";
 import { AdRegion } from "./AdRegion";
+import { AlertBox } from "./AlertBox";
+import { FavoriteButton } from "./FavoriteButton";
+import { MapFailureAlert } from "./MapFailureAlert";
 import { PrivacyOptionsButton } from "./PrivacyOptionsButton";
 
 const actionLabelOf = (state: GeneratorState): string => {
@@ -36,52 +42,6 @@ const actionLabelOf = (state: GeneratorState): string => {
       return generatorText.retryAction;
   }
 };
-
-/** One address, which opens in the device's map when pressed. */
-const AddressLink = ({
-  address,
-  onOpen,
-}: {
-  address: Address;
-  onOpen: (address: Address) => void;
-}) => {
-  const text = fullAddressText(address);
-  return (
-    <Pressable
-      accessibilityLabel={generatorText.mapLinkLabel(text)}
-      accessibilityRole="link"
-      onPress={() => {
-        onOpen(address);
-      }}
-      // A tint, not lower opacity: opacity would take the text below AA
-      // while the finger is down (docs/ui-design.md section 6.1).
-      style={({ pressed }) => [
-        styles.addressLink,
-        pressed && styles.addressLinkPressed,
-      ]}
-    >
-      <Text style={styles.address}>{text}</Text>
-    </Pressable>
-  );
-};
-
-/** Every address of a postal code. */
-const AddressLinks = ({
-  addresses,
-  onOpen,
-}: {
-  addresses: readonly Address[];
-  onOpen: (address: Address) => void;
-}) =>
-  addresses.map((address, index) => (
-    // One postal code can list the same town twice in Japan Post's data, so
-    // the position is part of the key.
-    <AddressLink
-      key={`${index}:${fullAddressText(address)}`}
-      address={address}
-      onOpen={onOpen}
-    />
-  ));
 
 const CurrentResult = ({
   result,
@@ -115,6 +75,7 @@ const CurrentResult = ({
             {displayed}
           </Text>
           <AddressLinks addresses={result.addresses} onOpen={onOpenMap} />
+          <FavoriteButton result={result} displayed={displayed.slice(1)} />
         </>
       )}
     </View>
@@ -156,6 +117,9 @@ const HistoryEntry = ({
         {displayed ?? generatorText.mysteryCode}
       </Text>
       <AddressLinks addresses={entry.addresses} onOpen={onOpenMap} />
+      {readable === undefined ? null : (
+        <FavoriteButton result={entry} displayed={readable} />
+      )}
     </View>
   );
 };
@@ -189,7 +153,9 @@ const HistoryList = ({
 /**
  * The start route's content (Issues #13 and #14): generate a random postal
  * code from the Hono API, show it with every address, keep the recent
- * results on the device, and open any address in the device's map.
+ * results on the device, and open any address in the device's map. From here a
+ * person also reaches what Issue #191 added: favorites, the area to draw from
+ * and the prefecture collection.
  */
 export const GeneratorScreen = ({
   apiBaseUrl = mobileConfig.apiBaseUrl,
@@ -197,10 +163,18 @@ export const GeneratorScreen = ({
   apiBaseUrl?: string | undefined;
 }) => {
   const { history, record } = useGenerationHistory();
-  const { state, generate } = useGenerator(apiBaseUrl, record);
+  const { area, collectFrom } = usePlaces();
+  const recordResult = useCallback(
+    (result: PostalCode) => {
+      record(result);
+      collectFrom(result);
+    },
+    [collectFrom, record],
+  );
+  const { state, generate } = useGenerator(apiBaseUrl, recordResult, area);
   const map = useExternalMap();
   const ads = useAdsStartup();
-  const { dismiss: dismissMapFailure, failureCount } = map;
+  const { dismiss: dismissMapFailure } = map;
   const loading = state.status === "loading";
 
   const generateAgain = useCallback(() => {
@@ -219,51 +193,23 @@ export const GeneratorScreen = ({
     }
   }, [state]);
 
-  // The map failure is announced the same way, for the same reason: iOS
-  // does not read an alert that appears by itself. It follows the count, not
-  // `failed`, so a second failure while the alert is still shown is announced
-  // too.
-  useEffect(() => {
-    if (failureCount > 0) {
-      AccessibilityInfo.announceForAccessibility(
-        `${generatorText.mapFailureHeading}。${generatorText.mapFailureBody}`,
-      );
-    }
-  }, [failureCount]);
-
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text accessibilityRole="header" style={styles.brand}>
         {generatorText.brand}
       </Text>
-      <Text style={styles.intro}>{generatorText.intro}</Text>
+      <Text style={styles.intro}>{generatorText.intro(areaName(area))}</Text>
 
       <CurrentResult result={shownResultOf(state)} onOpenMap={map.open} />
 
       {state.status === "error" ? (
-        // `accessible` makes the alert one element, so TalkBack and
-        // VoiceOver read the heading and the explanation together when
-        // focused. It has no live region: the effect above announces the
-        // failure on both platforms, and a live region would make TalkBack
-        // read it twice.
-        <View accessible accessibilityRole="alert" style={styles.alert}>
-          <Text style={styles.alertHeading}>
-            {generatorText.failureHeading}
-          </Text>
-          <Text style={styles.alertBody}>
-            {generatorText.failure[state.failure]}
-          </Text>
-        </View>
+        <AlertBox
+          heading={generatorText.failureHeading}
+          body={generatorText.failure[state.failure]}
+        />
       ) : null}
 
-      {map.failed ? (
-        <View accessible accessibilityRole="alert" style={styles.alert}>
-          <Text style={styles.alertHeading}>
-            {generatorText.mapFailureHeading}
-          </Text>
-          <Text style={styles.alertBody}>{generatorText.mapFailureBody}</Text>
-        </View>
-      ) : null}
+      <MapFailureAlert failed={map.failed} failureCount={map.failureCount} />
 
       <Pressable
         accessibilityRole="button"
@@ -278,6 +224,16 @@ export const GeneratorScreen = ({
         {loading ? <ActivityIndicator color="#FFFFFF" /> : null}
         <Text style={styles.actionLabel}>{actionLabelOf(state)}</Text>
       </Pressable>
+
+      <Link href="/area" style={styles.link}>
+        {placesText.areaLink(areaName(area))}
+      </Link>
+      <Link href="/favorites" style={styles.link}>
+        {placesText.favoritesTitle}
+      </Link>
+      <Link href="/collection" style={styles.link}>
+        {placesText.collectionTitle}
+      </Link>
 
       <View style={styles.section}>
         <Text accessibilityRole="header" style={styles.sectionHeading}>
@@ -310,29 +266,6 @@ const styles = StyleSheet.create({
   result: { gap: 8, alignItems: "center", paddingVertical: 16 },
   resultHeading: { fontSize: 14, color: "#526B78" },
   postalCode: { fontSize: 36, fontWeight: "700" },
-  // Underlined like the Web's map link, so colour is not the only cue.
-  address: {
-    fontSize: 16,
-    textAlign: "center",
-    color: "#0F6E9E",
-    textDecorationLine: "underline",
-  },
-  addressLink: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: 8,
-    borderRadius: 8,
-  },
-  // #0F6E9E on this tint is 4.8:1.
-  addressLinkPressed: { backgroundColor: "#E3F0F7" },
-  alert: {
-    gap: 4,
-    padding: 12,
-    borderRadius: 8,
-    backgroundColor: "#FDECEC",
-  },
-  alertHeading: { fontSize: 16, fontWeight: "700", color: "#8A1C1C" },
-  alertBody: { fontSize: 14, color: "#8A1C1C" },
   action: {
     flexDirection: "row",
     gap: 8,
