@@ -30,9 +30,7 @@ describe("addFavorite", () => {
   test("keeps the one that is there, with its note, when added again", () => {
     const favorites = writeNote(addFavorite([], tokyo), "1000001", "皇居");
 
-    expect(addFavorite(favorites, tokyo)).toEqual([
-      { ...tokyo, note: "皇居" },
-    ]);
+    expect(addFavorite(favorites, tokyo)).toEqual([{ ...tokyo, note: "皇居" }]);
   });
 });
 
@@ -127,6 +125,8 @@ describe("parseStoredFavorites", () => {
       { ...tokyo, note: "古い" },
     ]);
 
-    expect(parseStoredFavorites(stored)).toEqual([{ ...tokyo, note: "新しい" }]);
+    expect(parseStoredFavorites(stored)).toEqual([
+      { ...tokyo, note: "新しい" },
+    ]);
   });
 });

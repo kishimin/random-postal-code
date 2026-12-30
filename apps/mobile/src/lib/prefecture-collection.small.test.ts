@@ -24,9 +24,11 @@ describe("collect", () => {
   });
 
   test("adds every prefecture a result has an address in, once each", () => {
-    expect(
-      collect(["13"], [resultIn("愛知県", "三重県", "愛知県")]),
-    ).toEqual(["13", "23", "24"]);
+    expect(collect(["13"], [resultIn("愛知県", "三重県", "愛知県")])).toEqual([
+      "13",
+      "23",
+      "24",
+    ]);
   });
 
   test("gives back the same collection when nothing is new, so nothing is redrawn", () => {
