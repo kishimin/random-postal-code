@@ -7,6 +7,13 @@ merged to `main`, and versions follow [Semantic Versioning](https://semver.org/s
 `fix:` is a patch, `feat:` a minor, and `!` or `BREAKING CHANGE` a major release.
 All workspaces share one version, because they ship as one site.
 
+## [1.5.0](https://github.com/kishimin/random-postal-code/compare/v1.4.0...v1.5.0) (2026-12-30)
+
+
+### Features
+
+* add favorites, area draws and a prefecture collection to the mobile app ([#192](https://github.com/kishimin/random-postal-code/issues/192)) ([0dea3b3](https://github.com/kishimin/random-postal-code/commit/0dea3b37e268226d92f818314d81165f420ab94d)), closes [#191](https://github.com/kishimin/random-postal-code/issues/191)
+
 ## [1.4.0](https://github.com/kishimin/random-postal-code/compare/v1.3.0...v1.4.0) (2026-12-14)
 
 
