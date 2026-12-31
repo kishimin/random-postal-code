@@ -7,6 +7,13 @@ merged to `main`, and versions follow [Semantic Versioning](https://semver.org/s
 `fix:` is a patch, `feat:` a minor, and `!` or `BREAKING CHANGE` a major release.
 All workspaces share one version, because they ship as one site.
 
+## [1.5.1](https://github.com/kishimin/random-postal-code/compare/v1.5.0...v1.5.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* keep iOS text below the header and add the iOS submit profile ([#181](https://github.com/kishimin/random-postal-code/issues/181)) ([7facd8c](https://github.com/kishimin/random-postal-code/commit/7facd8c3c3d7695b55594c5a768dec9ad5914af7))
+
 ## [1.5.0](https://github.com/kishimin/random-postal-code/compare/v1.4.0...v1.5.0) (2026-12-30)
 
 
