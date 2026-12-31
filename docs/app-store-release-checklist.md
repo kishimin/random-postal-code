@@ -19,8 +19,8 @@ The App Privacy answers, the tracking answer and the other store settings are in
 ## Build and submit
 
 - [x] In `apps/mobile`, run `eas build --platform ios --profile production` (as `bunx eas-cli build --platform ios --profile production` when EAS CLI is not installed). EAS signs in to the Apple Developer account, creates the distribution certificate and the provisioning profile, and builds in the cloud. Wait for the build to finish.
-- [x] In `apps/mobile`, run `eas submit --platform ios --profile production`, which uploads the build to App Store Connect. The App Store Connect API key is kept on EAS, never in the repository. The `production` submit profile (with the pinned `ascAppId`) is added by PR #181.
-- [ ] Export compliance: the app uses no non-exempt encryption. Confirm that the uploaded build shows no export compliance warning in App Store Connect (`ITSAppUsesNonExemptEncryption` is set to `false` in `apps/mobile/app.json` by PR #181).
+- [x] In `apps/mobile`, run `eas submit --platform ios --profile production`, which uploads the build to App Store Connect. The App Store Connect API key is kept on EAS, never in the repository. The `production` submit profile pins the app (`ascAppId`).
+- [ ] Export compliance: the app uses no non-exempt encryption. Confirm that the uploaded build shows no export compliance warning in App Store Connect (`ITSAppUsesNonExemptEncryption` is `false` in `apps/mobile/app.json`).
 
 ## TestFlight
 
@@ -32,7 +32,7 @@ The App Privacy answers, the tracking answer and the other store settings are in
 - [ ] Take iPhone screenshots of the production build on the iPhone itself: the start screen, a generated postal code with its addresses, and the history. Upload them to the listing in the sizes App Store Connect asks for. They are not in the repository.
 - [ ] In App Store Connect, enter the listing in Japanese: the description, the keywords, the support URL and the subtitle, and choose the build.
 - [x] Enter the privacy policy URL https://zipnami.pages.dev/privacy.
-- [ ] Open https://zipnami.pages.dev/privacy in a browser that is not signed in, after the deploy that contains the iOS app's wording, and confirm that it answers 200 and names the iOS app, Google AdMob, the advertising identifier, the tracking permission, and the history kept on the device.
+- [ ] Open https://zipnami.pages.dev/privacy in a browser that is not signed in, after the deploy that contains the iOS app's wording, and confirm that it answers 200 and names the iOS app, Google AdMob, the advertising identifier, the tracking permission, and the history, favorites, notes and prefecture collection kept on the device.
 
 ## Declarations
 
@@ -50,6 +50,11 @@ Run these on the production build installed on the iPhone, from TestFlight and a
 - [ ] The production build starts on the iPhone and shows the start screen with the Zipnami title and the generate button.
 - [ ] API: pressing the generate button shows a postal code and every address of it, from the production API, and pressing it again shows another.
 - [ ] History: each generated postal code is added to the history, newest first, the history keeps the 20 newest, it is still there after the app is closed and opened again, and the app does not send it anywhere.
+- [ ] Favorites: a result can be added to the favorites and removed again, a note can be written, changed and cleared without the keyboard covering it, and the favorites and notes are still there after the app is closed and opened again.
+- [ ] Area: with one prefecture chosen, every generated postal code has an address in it, and choosing all of Japan again draws from everywhere.
+- [ ] Collection: a generated postal code marks every prefecture it has an address in as collected, and the count of 47 is still there after the app is closed and opened again.
+- [ ] Header: on the start screen, the Zipnami について screen, and the favorites, area and collection screens, no text is hidden under the navigation header.
+- [ ] VoiceOver: with VoiceOver on, the controls of the favorites, area and collection screens can be reached and are read out, and collected and uncollected prefectures are told apart.
 - [ ] External maps: choosing an address opens Google Maps with that address, outside the app, and the app asks for no location permission.
 - [ ] Ads: the 広告 region shows a banner from the production ad unit, and the banner does not cover the generate button or the result. Record the device's region.
 - [ ] Consent: the App Tracking Transparency prompt appears before ads, and refusing it still leaves every feature of the app working. Where the UMP consent form appears (the EEA, the UK or Switzerland), refusing it shows only non-personalized or limited ads, or none. Skip the UMP part, and say so under Evidence, when no test device is in such a region.
@@ -59,12 +64,15 @@ Run these on the production build installed on the iPhone, from TestFlight and a
 
 - [x] Submit the build for review in App Store Connect (Add for Review, then Submit to App Review).
 - [ ] Wait for Apple's approval. When the review is rejected, record the reason under Evidence, fix it and submit again.
+- [ ] Resubmission after the Guideline 4.2 rejection of build 3: build and submit again from `main`, using the two commands under Build and submit. The new build has to contain the favorites, area and collection screens (Issue #191), which build 3 does not, and the header fix (PR #181).
+- [ ] Install the new build from TestFlight and run the Release verification items on it before resubmitting.
+- [ ] In App Store Connect, choose the new build for the version, and describe the three features in the listing's description and in the App Review notes, saying where each one is in the app. Then submit for review again and reply to the App Review message.
 - [ ] After Apple approves it, release the app (manual release, or automatically when approved), with the release notes from `CHANGELOG.md`.
 - [ ] After the release, install the app from the App Store on the iPhone and repeat the start screen check above once.
 
 ## Evidence
 
-Recorded from the comments of Issue #159 on 2026-11-30. A box above is ticked only for what these lines state. The App Store Connect app exists (Apple ID 6840972990; the app's EAS submit profile that pins it is added by PR #181), which is why its box is ticked.
+Recorded from the comments of Issue #159, and of Issue #191 where a line says so. A box above is ticked only for what these lines state. The App Store Connect app exists (Apple ID 6840972990, pinned in the EAS submit profile), which is why its box is ticked. A tick under Build and submit, TestFlight or Review and release is for builds 1 to 3; the resubmission has items of its own.
 
 - 2026-11-30: Apple Developer Program enrolment approved.
 - 2026-11-30: build 1 and build 2 made with EAS (`eas build --platform ios --profile production`).
@@ -77,3 +85,6 @@ Recorded from the comments of Issue #159 on 2026-11-30. A box above is ticked on
 - 2026-11-30: the privacy policy URL box is ticked by inference: App Store Connect does not allow submission without it. Opening the page in a signed-out browser was not reported, so that box stays open. The export compliance box also stays open, because no comment shows the build's status.
 - 2026-11-30: submitted for review; the status was Waiting for Review.
 - 2026-11-30: banner ads did not show on build 1 and build 2. The cause is not verified (candidates: the production ad unit or the iOS app is not yet serving, or the ATT and consent flow). The Ads item above stays open until a banner is seen.
+- 2026-12-17: the owner reported that App Review had asked for more information on build 2 (Guideline 2.1, Information Needed); the date of Apple's message was not checked. The owner recorded the app on the iPhone, the App Review notes were replaced with answers to its six questions, and the app was submitted again with build 3, because build 2 calls an API address that no longer answers.
+- 2026-12-21 (Issue #191): App Review rejected build 3 under Guideline 4.2 (Minimum Functionality). It reported no bug. On 2026-12-30 the owner chose to add favorites with notes, generation by region or prefecture, and a prefecture collection, and to resubmit.
+- 2026-12-30: the three features were merged (PR #192), and the production API answers requests that name an area. On 2026-12-31 PR #181 was merged. No build containing them has been recorded yet, so the resubmission boxes stay open.
