@@ -196,7 +196,12 @@ export const GeneratorScreen = ({
   }, [state]);
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    // iOS 26 draws the navigation header as translucent glass over the
+    // screen; without automatic insets the brand and intro sit under it.
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={styles.container}
+    >
       <Text accessibilityRole="header" style={styles.brand}>
         {generatorText.brand}
       </Text>
