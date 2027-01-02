@@ -10,6 +10,7 @@ The iOS production build is the subject: `eas build --platform ios --profile pro
 - Generation history is kept only on the device, in `@react-native-async-storage/async-storage`, at most 20 entries. The history is not collected: it never leaves the device and is not synchronised.
 - Favorites, the notes written on them (at most 200 characters each) and the prefecture collection (Issue #191) are kept only on the device, in the same storage. They are not collected: they never leave the device and are not synchronised.
 - The app uses no location, camera, microphone or contacts permission. The address maps are links that open Google Maps outside the app.
+- 「Xで共有」 on the current result is a link that opens X outside the app (Issue #196). Its URL holds the postal code, the address its addresses share and the Zipnami URL. Nothing is sent to X until the person chooses it, and it carries no note, history or identifier. The app contains no X SDK.
 - The only other code that handles data is Google's advertising code, listed next.
 
 ## SDKs in the production build
