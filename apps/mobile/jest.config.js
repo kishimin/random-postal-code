@@ -34,6 +34,7 @@ const shared = {
     "**/acceptance/mobile-map-link-affordance.medium.test.tsx",
     "**/acceptance/mobile-info-screen.medium.test.tsx",
     "**/acceptance/mobile-place-collecting.medium.test.tsx",
+    "**/acceptance/mobile-share-on-x.medium.test.tsx",
   ],
   // The app persists the history in AsyncStorage (Issue #14), whose native
   // module does not exist under Jest. The library's own mock stands in for
