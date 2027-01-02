@@ -1,4 +1,9 @@
-import { sharedArea, type Address, type PostalCode } from "@zipnami/shared";
+import {
+  sharedArea,
+  shareOnXHref,
+  type Address,
+  type PostalCode,
+} from "@zipnami/shared";
 import type { ReactNode } from "react";
 import { formatPostalCode } from "../format-postal-code";
 import { postalGeneratorText } from "../site-text";
@@ -17,7 +22,8 @@ type CurrentResultProps = {
 
 /**
  * The postal code and addresses currently on screen (ui-design.md section
- * 5.3), plus the action that copies the postal code's canonical value.
+ * 5.3), plus the action that copies the postal code's canonical value and the
+ * link that shares the result on X (Issue #196).
  *
  * The headline that names this content is ResultHeadline's: Figma draws it
  * above both the result card and the map (Issue #111), so it is not here.
@@ -86,6 +92,14 @@ export const CurrentResult = ({
         >
           {postalGeneratorText.copyLabel}
         </button>
+        <a
+          className={secondaryButtonClass}
+          href={shareOnXHref(result)}
+          target={"_blank"}
+          rel={"noreferrer"}
+        >
+          {postalGeneratorText.shareOnXLabel}
+        </a>
         <p
           role={"status"}
           data-testid={"copy-feedback"}

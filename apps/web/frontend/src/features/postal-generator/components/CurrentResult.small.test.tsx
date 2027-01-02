@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import type { PostalCode } from "@zipnami/shared";
+import { shareOnXHref, type PostalCode } from "@zipnami/shared";
 import { describe, expect, test } from "vitest";
 import { postalGeneratorText } from "../site-text";
 import { CurrentResult } from "./CurrentResult";
@@ -63,6 +63,25 @@ describe("CurrentResult", () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
       ),
     ).toBe(true);
+  });
+
+  // Issue #196: a link, not a button, because it goes to another site. The new
+  // tab keeps the result, which only this page's memory holds.
+  test("links to X's composer for this result in a new tab", () => {
+    render(
+      <CurrentResult
+        result={result}
+        onCopy={() => undefined}
+        copyFeedback={""}
+      />,
+    );
+
+    const share = screen.getByRole("link", {
+      name: postalGeneratorText.shareOnXLabel,
+    });
+    expect(share).toHaveAttribute("href", shareOnXHref(result));
+    expect(share).toHaveAttribute("target", "_blank");
+    expect(share).toHaveAttribute("rel", "noreferrer");
   });
 
   // Figma's result frames state how many addresses the code covers.

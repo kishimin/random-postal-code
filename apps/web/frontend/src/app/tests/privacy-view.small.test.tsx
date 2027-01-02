@@ -57,6 +57,19 @@ describe("PrivacyView", () => {
     expect(names).toEqual(Object.values(headings));
   });
 
+  // Issue #196: choosing the link is what hands the place to X.
+  test("2. 利用目的 states what sharing on X sends, and that nothing goes before", () => {
+    render(<PrivacyView />);
+
+    const purpose = sectionOf(headings.purposeOfUse);
+    expect(purpose).toHaveTextContent(
+      /「Xで共有」を選ぶと[^。]*郵便番号[^。]*住所[^。]*Xへ送信されます。/,
+    );
+    expect(purpose).toHaveTextContent(
+      /選ぶまで[^。]*Xには何も送信されません。/,
+    );
+  });
+
   test("1. 取得する情報 states that no location, own identifier, or stored advertising identifier is collected", () => {
     render(<PrivacyView />);
 
