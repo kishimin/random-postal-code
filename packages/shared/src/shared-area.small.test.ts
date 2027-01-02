@@ -1,6 +1,5 @@
-import type { Address, PostalCode } from "@zipnami/shared";
 import { describe, expect, test } from "vitest";
-import { sharedArea } from "./shared-area";
+import { sharedArea, type Address, type PostalCode } from "./index.ts";
 
 const address = (prefecture: string, city: string, town: string): Address => ({
   prefecture,

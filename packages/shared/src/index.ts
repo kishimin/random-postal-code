@@ -30,3 +30,4 @@ export {
   apiErrorResponseSchema,
   type ApiErrorResponse,
 } from "./schemas/api-error.schema.ts";
+export { sharedArea } from "./shared-area.ts";

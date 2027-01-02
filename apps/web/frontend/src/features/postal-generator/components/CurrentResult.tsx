@@ -1,7 +1,6 @@
-import type { Address, PostalCode } from "@zipnami/shared";
+import { sharedArea, type Address, type PostalCode } from "@zipnami/shared";
 import type { ReactNode } from "react";
 import { formatPostalCode } from "../format-postal-code";
-import { sharedArea } from "../shared-area";
 import { postalGeneratorText } from "../site-text";
 import { secondaryButtonClass } from "../styles";
 import { AddressList } from "./AddressList";
