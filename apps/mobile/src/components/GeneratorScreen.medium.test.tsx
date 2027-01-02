@@ -54,6 +54,9 @@ const mapLinkName = "東京都千代田区千代田をGoogle マップで開く"
 const mapFailureText =
   "地図を開けませんでした。Google マップを開けるアプリやブラウザが見つかりません。住所はこの画面の表示をご確認ください。";
 
+const shareFailureText =
+  "Xを開けませんでした。Xを開けるアプリやブラウザが見つかりません。";
+
 const generate = async (): Promise<void> => {
   await fireEvent.press(
     screen.getByRole("button", { name: "ランダム生成する" }),
@@ -72,7 +75,7 @@ const openCurrentAddressInMap = async (): Promise<void> => {
 const mapFailureAnnouncements = () =>
   announce.mock.calls.filter(([message]) => message === mapFailureText);
 
-const failToOpenMap = () =>
+const failToOpenLinks = () =>
   jest
     .spyOn(Linking, "openURL")
     .mockRejectedValue(new Error("No Activity found to handle Intent"));
@@ -144,7 +147,7 @@ describe("GeneratorScreen", () => {
   });
 
   test("announces a map failure, which iOS does not read from the alert alone", async () => {
-    failToOpenMap();
+    failToOpenLinks();
     await renderScreen(respondWithTokyo());
     await generate();
 
@@ -157,7 +160,7 @@ describe("GeneratorScreen", () => {
   });
 
   test("announces every map failure, also while the alert is already shown", async () => {
-    failToOpenMap();
+    failToOpenLinks();
     await renderScreen(respondWithTokyo());
     await generate();
 
@@ -173,7 +176,7 @@ describe("GeneratorScreen", () => {
   });
 
   test("clears the map failure when a new postal code is generated", async () => {
-    failToOpenMap();
+    failToOpenLinks();
     await renderScreen(respondWithTokyo());
     await generate();
     await openCurrentAddressInMap();
@@ -183,6 +186,27 @@ describe("GeneratorScreen", () => {
       screen.getByRole("button", { name: "もう一度、波に乗る" }),
     );
 
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+  });
+
+  // Issue #196.
+  test("announces that X could not be opened, and clears it with the next result", async () => {
+    failToOpenLinks();
+    await renderScreen(respondWithTokyo());
+    await generate();
+
+    await fireEvent.press(screen.getByRole("link", { name: "Xで共有" }));
+
+    await waitFor(() => {
+      expect(announce).toHaveBeenLastCalledWith(shareFailureText);
+    });
+    expect(screen.getByRole("alert")).toBeTruthy();
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "もう一度、波に乗る" }),
+    );
     await waitFor(() => {
       expect(screen.queryByRole("alert")).toBeNull();
     });

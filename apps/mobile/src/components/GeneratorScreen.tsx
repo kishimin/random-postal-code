@@ -1,4 +1,4 @@
-import type { Address, PostalCode } from "@zipnami/shared";
+import { shareOnXHref, type Address, type PostalCode } from "@zipnami/shared";
 import { Link } from "expo-router";
 import { useCallback, useEffect } from "react";
 import {
@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { mobileConfig } from "../config/env";
 import { useAdsStartup } from "../hooks/use-ads-startup";
+import { useExternalLink } from "../hooks/use-external-link";
 import { useExternalMap } from "../hooks/use-external-map";
 import { useGenerationHistory } from "../hooks/use-generation-history";
 import { useGenerator } from "../hooks/use-generator";
@@ -27,8 +28,10 @@ import { AddressLinks } from "./AddressLinks";
 import { AdRegion } from "./AdRegion";
 import { AlertBox } from "./AlertBox";
 import { FavoriteButton } from "./FavoriteButton";
+import { LinkFailureAlert } from "./LinkFailureAlert";
 import { MapFailureAlert } from "./MapFailureAlert";
 import { PrivacyOptionsButton } from "./PrivacyOptionsButton";
+import { ShareOnXLink } from "./ShareOnXLink";
 import { StorageProblemAlert } from "./StorageProblemAlert";
 
 const actionLabelOf = (state: GeneratorState): string => {
@@ -47,9 +50,11 @@ const actionLabelOf = (state: GeneratorState): string => {
 const CurrentResult = ({
   result,
   onOpenMap,
+  onShare,
 }: {
   result: PostalCode | undefined;
   onOpenMap: (address: Address) => void;
+  onShare: (result: PostalCode) => void;
 }) => {
   const displayed =
     result === undefined ? undefined : formatPostalCode(result.postalCode);
@@ -77,6 +82,11 @@ const CurrentResult = ({
           </Text>
           <AddressLinks addresses={result.addresses} onOpen={onOpenMap} />
           <FavoriteButton result={result} displayed={displayed.slice(1)} />
+          <ShareOnXLink
+            onPress={() => {
+              onShare(result);
+            }}
+          />
         </>
       )}
     </View>
@@ -175,15 +185,18 @@ export const GeneratorScreen = ({
   );
   const { state, generate } = useGenerator(apiBaseUrl, recordResult, area);
   const map = useExternalMap();
+  const share = useExternalLink();
   const ads = useAdsStartup();
   const { dismiss: dismissMapFailure } = map;
+  const { dismiss: dismissShareFailure, open: openShare } = share;
   const loading = state.status === "loading";
 
   const generateAgain = useCallback(() => {
-    // A map failure belongs to the result it was reported for.
+    // A failed link belongs to the result it was reported for.
     dismissMapFailure();
+    dismissShareFailure();
     generate();
-  }, [dismissMapFailure, generate]);
+  }, [dismissMapFailure, dismissShareFailure, generate]);
 
   // The screen reader is an external system the screen keeps in step with
   // the request lifecycle. Each dispatch makes a new state object, so one
@@ -207,7 +220,13 @@ export const GeneratorScreen = ({
       </Text>
       <Text style={styles.intro}>{generatorText.intro(areaName(area))}</Text>
 
-      <CurrentResult result={shownResultOf(state)} onOpenMap={map.open} />
+      <CurrentResult
+        result={shownResultOf(state)}
+        onOpenMap={map.open}
+        onShare={(result) => {
+          void openShare(shareOnXHref(result));
+        }}
+      />
 
       {state.status === "error" ? (
         <AlertBox
@@ -219,6 +238,13 @@ export const GeneratorScreen = ({
       <StorageProblemAlert problem={favoritesProblem ?? collectionProblem} />
 
       <MapFailureAlert failed={map.failed} failureCount={map.failureCount} />
+
+      <LinkFailureAlert
+        heading={generatorText.shareFailureHeading}
+        body={generatorText.shareFailureBody}
+        failed={share.failed}
+        failureCount={share.failureCount}
+      />
 
       <Pressable
         accessibilityRole="button"

@@ -39,6 +39,10 @@ export const generatorText = {
   mapFailureHeading: "地図を開けませんでした",
   mapFailureBody:
     "Google マップを開けるアプリやブラウザが見つかりません。住所はこの画面の表示をご確認ください。",
+  // The Web's name for the same link (ui-design.md section 6.2).
+  shareOnXLabel: "Xで共有",
+  shareFailureHeading: "Xを開けませんでした",
+  shareFailureBody: "Xを開けるアプリやブラウザが見つかりません。",
   adRegionLabel: "広告",
   privacyOptionsAction: "広告のプライバシー設定",
   infoLink: "Zipnami について",
