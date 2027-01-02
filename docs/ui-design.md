@@ -122,7 +122,7 @@ type UiError =
 | Eyebrow + result headline (once a result exists)     |
 +-----------------------------+------------------------+
 | Current result              | Map                    |
-| 100-0001  [Copy]            | selected address       |
+| 100-0001  [Copy] [Share]    | selected address       |
 | Address list                | embedded map/fallback  |
 +-----------------------------+------------------------+
 | Recent history (up to 20)                            |
@@ -164,6 +164,7 @@ Shared `ui` components extend native HTML props and do not fetch data, navigate,
 - The first address is the initial map selection.
 - Selecting another address changes only the map target, not the current result or history.
 - Every address provides a clearly named external Google Maps link with an encoded full-address query.
+- One link, `Xで共有`, sits beside the copy action (Issue #196). It opens X's post composer in a new tab, filled in with the postal code, the area line of section 9.2, the Zipnami URL, and the hashtag `Zipnami`. When the addresses share no prefecture, the address is left out. It is a link and not a button, because it goes to another site, and it has no Figma node: it takes the look of the outline button beside it.
 
 Copy success is announced in a polite status region and does not move focus. Copy failure leaves the result usable and offers a concise error near the action.
 
@@ -248,6 +249,10 @@ Each address in the mobile current result, in each history entry, and in each fa
 - **Size**, the link's touch target stays at least 44pt high.
 
 The appearance is checked visually, on a device or emulator, not by tests that read colour or size values, in the same way as section 10's manual checks.
+
+### 6.2 Mobile Share Link
+
+The mobile current result has the same `Xで共有` link as the Web (section 5.3, Issue #196), with the same content, after the favorite button. It is announced as one link by its visible text, and its touch target is at least 44pt high. When X cannot be opened, an alert says so and is announced; the result stays as it is. History entries and favorites have no share link, so a favorite's note is never near one.
 
 ## 7. Web Maps, Advertising, and Consent
 

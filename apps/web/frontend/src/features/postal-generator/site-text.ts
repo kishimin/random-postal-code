@@ -37,6 +37,7 @@ export const postalGeneratorText = {
   regenerateActionLabel: "もう一度、波に乗る",
   retryActionLabel: "再試行する",
   copyLabel: "郵便番号をコピー",
+  shareOnXLabel: "Xで共有",
   resultHeading: "波が運んできた場所",
   loadingAnnouncement: "郵便番号を生成しています",
   resultAnnouncement: (displayedPostalCode: string) =>

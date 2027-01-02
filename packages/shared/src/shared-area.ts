@@ -1,4 +1,5 @@
-import type { Address, PostalCode } from "@zipnami/shared";
+import type { Address } from "./schemas/address.schema.ts";
+import type { PostalCode } from "./schemas/postal-code.schema.ts";
 
 // Coarsest first: a component is only meaningful under the ones before it.
 const components = [

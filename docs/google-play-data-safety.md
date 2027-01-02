@@ -11,6 +11,7 @@ The Android production build is the subject: `eas build --platform android --pro
 - Favorites, the notes written on them (at most 200 characters each) and the prefecture collection (Issue #191) are kept only on the device, in the same storage. They are not collected: they never leave the device and are not synchronised.
 - Android's own backup of app data to the person's Google account is turned off (`android.allowBackup` is `false` in `apps/mobile/app.config.ts`), so none of the above is copied there either.
 - The app uses no location, camera, microphone or contacts permission. The address maps are links that open Google Maps outside the app.
+- 「Xで共有」 on the current result is a link that opens X outside the app (Issue #196). Its URL holds the postal code, the address its addresses share and the Zipnami URL. Nothing is sent to X until the person chooses it, and it carries no note, history or identifier. The app contains no X SDK.
 - The only other code that handles data is Google's advertising code, listed next.
 
 ## SDKs in the production build
@@ -56,7 +57,7 @@ Device or other IDs covers the advertising ID, which the SDK reads when the pers
 - Photos and videos, audio files, files and docs, contacts, calendar, messages: the app does not use them.
 - Generation history: kept only on the device and never sent anywhere, so it is not collected.
 - Favorites, their notes and the prefecture collection: kept only on the device and never sent anywhere, so they are not collected.
-- Web browsing history, search history: not collected. A map link opens Google Maps in another app or the browser, which the person then uses under Google's own terms.
+- Web browsing history, search history: not collected. A map link opens Google Maps in another app or the browser, which the person then uses under Google's own terms. 「Xで共有」 opens X the same way, under X's terms.
 
 ## Ads declaration
 

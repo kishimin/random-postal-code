@@ -67,6 +67,9 @@ const collectedInformation: PrivacySection = {
  * into view (`AddressMap.tsx`), and the external link hands the address to
  * Google Maps itself. It said "not yet implemented" until Issue #8 shipped
  * the embed, which Codex review on that PR flagged as understating it.
+ *
+ * The last sentence is about sharing on X (Issue #196). X receives the place
+ * when the link opens, not only once the person posts, so it says so.
  */
 const purposeOfUse: PrivacySection = {
   headingId: "privacy-purpose-of-use-heading",
@@ -75,6 +78,7 @@ const purposeOfUse: PrivacySection = {
     "選択した住所を地図に表示するため、Google Maps（Maps Embed API）を利用しています。地図の領域が画面に表示されると、選択した住所がGoogleへ送信され、Googleのサーバーから地図が読み込まれます。Google側の設定により、お使いのブラウザにCookieが保存される場合があります。「Googleマップで開く」を選ぶと、その住所でGoogleマップのサイトを開きます。",
     "Android版アプリで住所を選んでGoogleマップで開くと、その住所がGoogleへ送信されます。",
     "iOS版アプリで住所を選んでGoogleマップで開くと、その住所がGoogleへ送信されます。",
+    "Webサイトとアプリで「Xで共有」を選ぶと、Xの投稿画面が開き、表示中の郵便番号、その住所、ZipnamiのURLがXへ送信されます。選ぶまで、Xには何も送信されません。",
   ],
 };
 

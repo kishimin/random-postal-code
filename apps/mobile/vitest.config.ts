@@ -29,6 +29,7 @@ export default defineConfig({
       "../../acceptance/mobile-map-link-affordance.medium.test.tsx",
       "../../acceptance/mobile-info-screen.medium.test.tsx",
       "../../acceptance/mobile-place-collecting.medium.test.tsx",
+      "../../acceptance/mobile-share-on-x.medium.test.tsx",
     ],
     // Two `expo export` runs take about a minute locally. The bound stays
     // well inside the CI Medium job's 20 minutes, so a stuck export fails
