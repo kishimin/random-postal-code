@@ -31,3 +31,4 @@ export {
   type ApiErrorResponse,
 } from "./schemas/api-error.schema.ts";
 export { sharedArea } from "./shared-area.ts";
+export { shareOnXHref } from "./share-on-x.ts";
